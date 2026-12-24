@@ -27,7 +27,6 @@ interface ControlPanelProps {
   onChange: (next: FormState) => void;
   onLoadPreset: (presetId: string) => void;
   onToast: (message: string, tone?: 'success' | 'info' | 'warning' | 'error') => void;
-  projectSlot?: React.ReactNode;
 }
 
 const inputCls =
@@ -71,7 +70,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onChange,
   onLoadPreset,
   onToast,
-  projectSlot,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [addAsAdditional, setAddAsAdditional] = useState(false);
@@ -233,8 +231,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   return (
     <div className="panel-scroll no-print flex h-full w-full flex-col gap-3.5 overflow-y-auto bg-[#eef2f6] p-4 lg:w-[460px] lg:shrink-0 lg:border-r lg:border-slate-300/80 xl:w-[495px]">
-      {projectSlot}
-
       {/* 1. Preset Ujian Pantas */}
       <SectionCard
         title="Preset Ujian Pantas"
