@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penjana Remitan &amp; Surat Kuasa — Penjara Pulau Pinang</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome (CDN) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <!-- PDF.js (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Tesseract.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- jsPDF + AutoTable (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --navy: #0f2544;
+      --navy-dark: #09172b;
+      --navy-mid: #17345e;
+      --gold: #c59b27;
+      --gold-light: #d9b44a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #eef2f6;
+      color: #0f172a;
+    }
+    .font-official { font-family: 'Times New Roman', Times, Georgia, serif; }
+    .font-slip { font-family: Arial, Helvetica, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      min-width: 210mm;
+      min-height: 297mm;
+      background: #fff;
+      color: #000;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(15, 37, 68, 0.14), 0 2px 6px rgba(15, 37, 68, 0.08);
+    }
+    .dotted-line-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      font-size: 11.5pt;
+      line-height: 1.3;
+    }
+    .dotted-value {
+      flex: 1;
+      min-width: 0;
+      border-bottom: 1.25px dotted #000;
+      min-height: 1.3em;
+      padding-left: 4px;
+      padding-bottom: 1px;
+      font-weight: 700;
+      text-transform: uppercase;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    .dotted-multiline {
+      position: relative;
+      font-size: 11.5pt;
+      line-height: 24px;
+      min-height: 120px;
+    }
+    .dotted-multiline-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .dotted-multiline-bg > div {
+      height: 24px;
+      width: 100%;
+      border-bottom: 1.25px dotted #000;
+    }
+    .dotted-multiline-text {
+      position: relative;
+      z-index: 2;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .slip-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000;
+    }
+    .slip-table th, .slip-table td {
+      border: 1px solid #000;
+      padding: 2.3px 5px;
+      font-size: 8.5pt;
+      line-height: 1.24;
+      vertical-align: middle;
+    }
+    .slip-table th {
+      font-weight: 700;
+      text-align: center;
+      font-size: 8.5pt;
+    }
+    .panel-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: rgba(15,37,68,.24); border-radius: 999px; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      html, body {
+        width: 210mm !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      .print-root {
+        display: block !important;
+        width: 210mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+      }
+      #zoomWrapper {
+        transform: none !important;
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+      }
+      .a4-sheet {
+        width: 210mm !important;
+        height: 297mm !important;
+        max-height: 297mm !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        box-shadow: none !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .a4-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+  <!-- HEADER -->
+  <header class="no-print h-[60px] shrink-0 bg-[#0f2544] border-b-2 border-[#c59b27] text-white flex items-center justify-between px-4 lg:px-6 gap-4 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="h-9 w-9 rounded-md bg-white p-0.5 ring-1 ring-[#c59b27]/70 flex items-center justify-center shrink-0">
+        <img src="/assets/aistudio/LOGO_PENJARA_d7d1a1c5.png" alt="Logo Jabatan Penjara Malaysia" class="h-full w-full object-contain" />
+      </div>
+      <div class="h-9 w-9 rounded-full overflow-hidden bg-[#17345e] ring-1 ring-[#c59b27]/80 shrink-0">
+        <img src="/assets/aistudio/logo_RO_9439e6d7.jpeg" alt="Logo Pejabat Pendaftar Penjara Pulau Pinang" class="h-full w-full object-cover object-center" style="transform:scale(1.32)" />
+      </div>
+      <div class="flex flex-col min-w-0 pl-0.5 leading-tight">
+        <span class="font-bold text-[14.5px] lg:text-[15.5px] tracking-tight whitespace-nowrap truncate">
+          Penjara Pulau Pinang
+        </span>
+        <span class="text-[10.5px] lg:text-[11px] italic text-[#f8efd2]/90 whitespace-nowrap truncate">
+          Penjara Selamat, Berdaya Huni Dan Menginspirasikan Harapan
+        </span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" onclick="resetForm()" class="px-3 py-1.5 rounded-md border border-white/25 bg-white/10 hover:bg-white/20 text-[12px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5">
+        <i class="fa-solid fa-rotate-left"></i>
+        <span>Reset</span>
+      </button>
+      <button type="button" onclick="printDocument()" class="px-3 py-1.5 rounded-md border border-white/25 bg-white/10 hover:bg-white/20 text-[12px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5">
+        <i class="fa-solid fa-print"></i>
+        <span>Cetak</span>
+      </button>
+      <button type="button" id="savePdfBtn" onclick="savePdf()" class="px-3.5 py-1.5 rounded-md bg-[#c59b27] hover:bg-[#d9b44a] text-[#09172b] text-[12px] font-bold whitespace-nowrap inline-flex items-center gap-1.5">
+        <i class="fa-solid fa-file-pdf"></i>
+        <span>Simpan PDF (2 Muka A4)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 2-PANEL -->
+  <main class="print-root flex flex-1 min-h-0 flex-col lg:flex-row">
+    <!-- PANEL KIRI -->
+    <aside class="no-print panel-scroll w-full lg:w-[465px] xl:w-[500px] shrink-0 overflow-y-auto bg-[#eef2f6] lg:border-r lg:border-slate-300/80 p-4 flex flex-col gap-3.5">
+      <!-- 1. Preset Pantas -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-[13.5px] font-bold text-[#0f2544]">Preset Ujian Pantas</h2>
+        <p class="text-[11.5px] text-slate-500 mb-3">Klik untuk memuatkan contoh waran rasmi Mahkamah 131</p>
+        <div class="grid grid-cols-2 gap-2" id="presetGrid"></div>
+      </section>
+
+      <!-- 2. Imbasan Waran Pintar -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-[13.5px] font-bold text-[#0f2544]">Imbasan Waran Pintar (PDF / OCR)</h2>
+        <p class="text-[11.5px] text-slate-500 mb-2.5">Format Waran Mempenjarakan Mahkamah 131 (Pin. 2/87)</p>
+        <div id="dropZone" class="border border-dashed border-[#0f2544]/35 bg-[#f7f9fc] rounded-md px-3 py-4 text-center">
+          <i class="fa-solid fa-file-arrow-up text-[#0f2544] text-xl mb-1.5"></i>
+          <p class="text-[12px] font-medium text-slate-700">Seret fail PDF digital atau imej waran (JPG/PNG)</p>
+          <p class="text-[10.5px] text-slate-500 mt-0.5">Menyokong PDF.js &amp; Tesseract.js (eng+msa)</p>
+          <input type="file" id="warrantFileInput" accept=".pdf,image/*" class="hidden" />
+          <button type="button" id="scanBtn" onclick="document.getElementById('warrantFileInput').click()" class="mt-2.5 px-3 py-1.5 rounded-md bg-[#0f2544] hover:bg-[#17345e] text-white text-[12px] font-semibold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Pilih Fail Waran</span>
+          </button>
+        </div>
+        <label class="mt-2.5 flex items-center gap-2 text-[11.5px] text-slate-700 cursor-pointer">
+          <input type="checkbox" id="chkAddAsAdditional" class="w-3.5 h-3.5" />
+          <span>Tambah hasil imbasan sebagai waran tambahan (satu nama, banyak kes)</span>
+        </label>
+        <div class="mt-2 flex items-center justify-between text-[11.5px]">
+          <span class="text-slate-600 font-medium">Putaran imbasan OCR:</span>
+          <select id="ocrRotation" class="border border-slate-300 rounded px-2 py-1 text-[11.5px] bg-white">
+            <option value="auto">Auto (0° / 90° / 270°)</option>
+            <option value="0">0° (Tegak)</option>
+            <option value="90">90° (Kanan)</option>
+            <option value="270">270° (Kiri)</option>
+          </select>
+        </div>
+        <div id="ocrProgressWrap" class="hidden mt-2.5 rounded-md border border-slate-200 bg-slate-50 p-2.5">
+          <div class="flex items-center justify-between text-[11px] font-medium text-slate-700 mb-1">
+            <span id="ocrStatusText">Mengimbas...</span>
+            <span id="ocrPctText" class="tabular-nums">0%</span>
+          </div>
+          <div class="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+            <div id="ocrBar" class="h-full bg-[#c59b27] transition-all" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="rawTextWrap" class="hidden mt-2 border-t border-slate-100 pt-2">
+          <button type="button" onclick="document.getElementById('rawTextPre').classList.toggle('hidden')" class="text-[11.5px] font-semibold text-[#0f2544] hover:underline">
+            <i class="fa-solid fa-code mr-1"></i>Lihat / sembunyi teks mentah hasil imbasan
+          </button>
+          <pre id="rawTextPre" class="hidden mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[10.5px] text-slate-700"></pre>
+        </div>
+      </section>
+
+      <!-- 3. Tetapan Nota / Remark -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-[13.5px] font-bold text-[#0f2544]">Tetapan Nota / Remark (Atas Muka Surat 1)</h2>
+        <p class="text-[11.5px] text-slate-500 mb-2.5">Dipaparkan automatik apabila Tarikh Semakan melepasi EPD atau LPD</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Tarikh Semakan</label>
+            <input type="date" id="tarikhSemakan" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Mod Nota / Remark</label>
+            <select id="noteMode" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px] bg-white" onchange="updateAll()">
+              <option value="auto">Auto (Tamat ikut EPD)</option>
+              <option value="cukup_tempoh">Cukup Tempoh (EPD)</option>
+              <option value="bebas_lpd">Bebas (Tamat LPD)</option>
+              <option value="bebas_parol">Bebas Parol</option>
+              <option value="bebas_pbsl">Bebas PBSL</option>
+              <option value="tiada">Tiada Nota</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-2.5">
+          <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsyenal)</label>
+          <input type="text" id="catatanTambahan" placeholder="Catatan tambahan (jika ada)" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+        </div>
+      </section>
+
+      <!-- 4. Maklumat Banduan -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-[13.5px] font-bold text-[#0f2544] mb-3 border-b border-slate-100 pb-2">Maklumat Banduan &amp; Waran Utama</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">NOMBOR / SMPP</label>
+            <input type="text" id="nombor" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">No. Kad Pengenalan</label>
+            <input type="text" id="noKp" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Nama Banduan</label>
+            <input type="text" id="nama" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px] uppercase" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Nama Bapa</label>
+            <input type="text" id="namaBapa" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px] uppercase" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">No. Kes (Waran Utama)</label>
+            <input type="text" id="noKes" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px] uppercase" oninput="updateAll()" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Jenis &amp; Lokasi Mahkamah</label>
+            <input type="text" id="mahkamah" list="mahkamahList" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+            <datalist id="mahkamahList">
+              <option value="Mahkamah Majistret Pulau Pinang (Georgetown)"></option>
+              <option value="Mahkamah Majistret Jawi"></option>
+              <option value="Mahkamah Majistret Bukit Mertajam"></option>
+              <option value="Mahkamah Sesyen Pulau Pinang (Georgetown)"></option>
+              <option value="Mahkamah Sesyen Butterworth"></option>
+              <option value="Mahkamah Tinggi Pulau Pinang"></option>
+              <option value="Mahkamah Rayuan"></option>
+              <option value="Mahkamah Persekutuan"></option>
+              <option value="Mahkamah Syariah Pulau Pinang"></option>
+              <option value="Mahkamah Tentera"></option>
+            </datalist>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Seksyen Kesalahan</label>
+            <textarea id="kesalahan" rows="2" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Tarikh Hukum (Ikut Dalam Waran)</label>
+            <input type="date" id="tarikhHukum" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Tarikh Masuk (Waran Dikeluarkan)</label>
+            <input type="date" id="tarikhMasuk" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Tarikh Mula Jalani Hukuman</label>
+            <input type="date" id="tarikhMula" class="w-full rounded-md border border-[#0f2544]/40 px-2.5 py-1.5 text-[13px] font-semibold" oninput="updateAll()" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Tarikh Cetakan Dokumen</label>
+            <input type="date" id="tarikhCetak" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Pindah Dari</label>
+            <input type="text" id="pindahDari" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Asas / Keterangan Mula Hukuman</label>
+            <input type="text" id="asasMulaHukuman" placeholder="Contoh: Dari Tarikh Tangkap 08.03.2026" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">Pengawasan AADK / Catatan Hukuman</label>
+            <input type="text" id="catatanPengawasan" placeholder="Contoh: 2 Tahun Pengawasan AADK" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Pengiraan Remitan & Denda -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-[13.5px] font-bold text-[#0f2544]">Pengiraan Hukuman &amp; Remitan</h2>
+        <p class="text-[11.5px] text-slate-500 mb-3">Pengiraan 1/3 kalendar — Seksyen 44, Akta Penjara 1995</p>
+
+        <span class="block text-[11.5px] font-semibold text-slate-700 mb-1">Hukuman Penjara Utama</span>
+        <div class="grid grid-cols-3 gap-2">
+          <div><input type="number" min="0" id="hukumanY" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Tahun</span></div>
+          <div><input type="number" min="0" id="hukumanM" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Bulan</span></div>
+          <div><input type="number" min="0" id="hukumanD" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Hari</span></div>
+        </div>
+
+        <div class="border-t border-slate-100 mt-3 pt-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11.5px] font-semibold text-slate-700">Denda Gagal Bayar (Waran Utama)</span>
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] text-slate-500">RM</span>
+              <input type="text" id="dendaRM" placeholder="3,000.00" class="w-24 rounded border border-slate-300 px-2 py-0.5 text-right text-[12px] tabular-nums" oninput="updateAll()" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><input type="number" min="0" id="dendaY" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Tahun</span></div>
+            <div><input type="number" min="0" id="dendaM" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Bulan</span></div>
+            <div><input type="number" min="0" id="dendaD" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Hari</span></div>
+          </div>
+          <label class="mt-2 flex items-center gap-2 text-[11.5px] text-slate-700 cursor-pointer">
+            <input type="checkbox" id="kiraRemitanDenda" checked class="w-3.5 h-3.5" onchange="updateAll()" />
+            <span>Kira Remitan 1/3 bagi Hukuman Denda Gagal Bayar</span>
+          </label>
+        </div>
+
+        <div id="sec44Alert" class="hidden mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-[11.5px] text-red-800">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+          <strong>Amaran Seksyen 44, Akta Penjara 1995:</strong> Jumlah hukuman tidak melebihi 1 bulan. Remitan ditetapkan kepada <strong>00 | 00 | 00</strong>.
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 border-t border-slate-100 mt-3 pt-2.5 text-[11px]">
+          <div><span class="block text-slate-500">Jumlah Hukuman</span><strong id="summaryTotal" class="tabular-nums text-slate-900">—</strong></div>
+          <div><span class="block text-slate-500">Remitan (1/3)</span><strong id="summaryRem" class="tabular-nums text-[#0f2544]">—</strong></div>
+          <div><span class="block text-slate-500">Parol (1/2)</span><strong id="summaryParol" class="tabular-nums text-emerald-700">—</strong></div>
+        </div>
+      </section>
+
+      <!-- 6. Multi-Waran -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
+          <div>
+            <h2 class="text-[13.5px] font-bold text-[#0f2544]">Multi-Waran / Banyak Kes (<span id="warrantCount">1</span>)</h2>
+            <p class="text-[11.5px] text-slate-500">Berturut-turut atau serentak bagi satu nama banduan</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="sortWarrants()" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 whitespace-nowrap">
+              <i class="fa-solid fa-arrow-down-short-wide mr-1"></i>Susun
+            </button>
+            <button type="button" onclick="addWarrant()" class="px-2.5 py-1 rounded bg-[#0f2544] hover:bg-[#17345e] text-white text-[11px] font-semibold whitespace-nowrap">
+              <i class="fa-solid fa-plus mr-1"></i>Tambah
+            </button>
+          </div>
+        </div>
+        <div id="additionalWarrantsList" class="flex flex-col gap-3"></div>
+      </section>
+
+      <!-- 7. Pelucutan Remitan -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-[13.5px] font-bold text-[#0f2544]">Pelucutan Remitan</h2>
+        <p class="text-[11.5px] text-slate-500 mb-2.5">Ditambah ke atas EPD untuk menghasilkan Tarikh EPD Baru</p>
+        <div class="grid grid-cols-3 gap-2">
+          <div><input type="number" min="0" id="pelucutanY" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Tahun</span></div>
+          <div><input type="number" min="0" id="pelucutanM" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Bulan</span></div>
+          <div><input type="number" min="0" id="pelucutanD" value="0" class="w-full rounded-md border border-slate-300 py-1.5 text-center font-semibold tabular-nums text-[13px]" oninput="updateAll()" /><span class="block text-center text-[10.5px] text-slate-500 mt-0.5">Hari</span></div>
+        </div>
+        <div class="mt-2.5">
+          <label class="block text-[11.5px] font-semibold text-slate-700 mb-1">No. Kes / Rujukan Tatatertib</label>
+          <input type="text" id="pelucutanKes" placeholder="Contoh: TT/PPP/14/2026" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-[13px]" oninput="updateAll()" />
+        </div>
+      </section>
+
+      <!-- 8. Nota Rujukan Undang-Undang -->
+      <section class="bg-white border border-slate-200 rounded-lg">
+        <button type="button" onclick="document.getElementById('legalBody').classList.toggle('hidden')" class="w-full px-4 py-3 flex items-center justify-between text-left text-[13px] font-bold text-[#0f2544]">
+          <span><i class="fa-solid fa-scale-balanced text-[#c59b27] mr-2"></i>Nota Rujukan Undang-Undang (Akta Penjara 1995)</span>
+          <i class="fa-solid fa-chevron-down text-xs text-slate-500"></i>
+        </button>
+        <div id="legalBody" class="hidden border-t border-slate-100 px-4 py-3 text-[11.5px] text-slate-600 space-y-2 leading-relaxed">
+          <p><strong class="text-slate-900">Seksyen 44, Akta Penjara 1995 (Akta 537):</strong> Remitan <strong>1/3</strong> bagi hukuman melebihi 1 bulan. Hukuman &le; 1 bulan tidak layak menerima remitan (00 | 00 | 00).</p>
+          <p><strong class="text-slate-900">Seksyen 46E &amp; 46F, Akta Penjara 1995:</strong> Kelayakan Parol ialah <strong>1/2 daripada hukuman asal</strong> (tanpa mengira remitan) jika tempoh &ge; 1 tahun (&ge; 365 hari).</p>
+          <p><strong class="text-slate-900">PBSL:</strong> Tarikh layak dikira pada <strong>1/3 daripada hukuman asal</strong>.</p>
+          <p><strong class="text-slate-900">Peraturan 25, Peraturan-Peraturan Penjara 2000:</strong> Semakan wajib disahkan oleh Pegawai Yang Menjaga.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- PANEL KANAN -->
+    <section class="print-root flex-1 min-h-0 flex flex-col overflow-hidden bg-[#dfe5ed]">
+      <!-- Sepanduk Status Masa Nyata -->
+      <div class="no-print shrink-0 border-b border-slate-300/80 bg-[#f6f8fb] px-4 lg:px-5 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="statusBanner" class="flex-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#0f2544]/20 bg-white px-3 py-2 text-[#0f2544]">
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 rounded bg-[#0f2544] text-[#f8efd2] px-2 py-0.5 text-[11px] font-bold uppercase whitespace-nowrap">
+              <i class="fa-regular fa-clock"></i>MASIH DALAM TEMPOH
+            </span>
+            <span id="statusDetail" class="text-[12.5px] font-medium">—</span>
+          </div>
+          <div class="flex items-center gap-1 rounded-md border border-slate-300 bg-white p-0.5 text-[11.5px] font-semibold shrink-0">
+            <button type="button" onclick="setZoom(0.7)" class="zoom-btn px-2 py-1 rounded">70%</button>
+            <button type="button" onclick="setZoom(0.8)" class="zoom-btn px-2 py-1 rounded bg-[#0f2544] text-white">80%</button>
+            <button type="button" onclick="setZoom(0.92)" class="zoom-btn px-2 py-1 rounded">92%</button>
+            <button type="button" onclick="setZoom(1)" class="zoom-btn px-2 py-1 rounded">100%</button>
+          </div>
+        </div>
+        <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-slate-600">
+          <span>EPD: <strong id="stripEpd" class="tabular-nums text-[#0f2544]">—</strong></span>
+          <span class="text-slate-300">·</span>
+          <span>LPD: <strong id="stripLpd" class="tabular-nums text-[#0f2544]">—</strong></span>
+          <span class="text-slate-300">·</span>
+          <span>Parol: <strong id="stripParol" class="tabular-nums text-[#0f2544]">—</strong></span>
+          <span class="text-slate-300">·</span>
+          <span>PBSL: <strong id="stripPbsl" class="tabular-nums text-[#0f2544]">—</strong></span>
+          <span id="stripSec44" class="hidden font-bold text-red-700">· Seksyen 44: Remitan = 0</span>
+        </div>
+      </div>
+
+      <!-- Pratonton A4 Tepat 2 Muka Surat -->
+      <div class="panel-scroll print-root flex-1 overflow-auto p-4 lg:p-7">
+        <div class="print-root mx-auto flex justify-center">
+          <div id="zoomWrapper" class="flex flex-col items-center gap-7" style="transform:scale(0.8);transform-origin:top center;width:210mm;">
+            <!-- MUKA SURAT 1 -->
+            <div class="a4-sheet font-official flex flex-col justify-between" style="padding:10mm 12mm 14mm 12mm;">
+              <div>
+                <div id="p1RemarkBox" class="hidden mb-[5mm] px-[3.5mm] py-[1.8mm] text-center font-slip text-black border-[1.75px] border-black bg-[#fafafa] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
+                  <span id="p1RemarkTitle" class="text-[9.5pt] font-bold uppercase tracking-[0.03em]"></span>
+                  <span id="p1RemarkSub" class="text-[8.5pt] font-semibold"></span>
+                  <span id="p1RemarkExtra" class="text-[8.25pt] italic"></span>
+                </div>
+
+                <div class="text-center text-[12pt] mb-[5mm]">(PPT 168)</div>
+
+                <div class="grid grid-cols-2">
+                  <!-- LAJUR KIRI 50% SAHAJA -->
+                  <div class="flex flex-col pr-[6mm]">
+                    <div class="text-[13.5pt] uppercase underline underline-offset-[3px] mb-[1.5mm]">SALINAN SURAT KUASA</div>
+                    <div class="text-[11.5pt] uppercase mb-[5mm]">PENJARA PULAU PINANG</div>
+
+                    <div class="flex flex-col gap-[2.8mm]">
+                      <div class="dotted-line-row"><span class="shrink-0">NOMBOR :</span><span id="p1Nombor" class="dotted-value"></span></div>
+                      <div class="dotted-line-row"><span class="shrink-0">Nama :</span><span id="p1Nama" class="dotted-value"></span></div>
+                      <div class="dotted-line-row"><span class="shrink-0">Nama Bapa :</span><span id="p1Bapa" class="dotted-value"></span></div>
+                      <div class="dotted-line-row"><span class="shrink-0">Mahkamah :</span><span id="p1Mahkamah" class="dotted-value"></span></div>
+
+                      <div class="dotted-multiline">
+                        <div class="dotted-multiline-bg"><div></div><div></div><div></div><div></div><div></div></div>
+                        <div class="dotted-multiline-text"><span class="bg-white pr-1">Kesalahan :</span><span id="p1Kesalahan" class="font-bold uppercase"></span></div>
+                      </div>
+
+                      <div class="dotted-multiline">
+                        <div class="dotted-multiline-bg"><div></div><div></div><div></div><div></div><div></div></div>
+                        <div class="dotted-multiline-text"><span class="bg-white pr-1">Hukuman :</span><span id="p1Hukuman" class="font-bold uppercase"></span></div>
+                      </div>
+
+                      <div class="dotted-line-row pt-[1.5mm]"><span class="shrink-0">Tarikh Hukum :</span><span id="p1TarikhHukum" class="dotted-value"></span></div>
+                      <div class="dotted-line-row"><span class="shrink-0">Tarikh Masuk :</span><span id="p1TarikhMasuk" class="dotted-value"></span></div>
+                      <div class="dotted-line-row pt-[1mm]">
+                        <span class="shrink-0 leading-[1.2]">Tarikh Bebas<br/>Sehabis Awal (EPD) :</span>
+                        <span id="p1Epd" class="dotted-value"></span>
+                      </div>
+                      <div class="dotted-line-row pt-[1mm]">
+                        <span class="shrink-0 leading-[1.2]">Tarikh Bebas<br/>Sehabis Lewat (LPD) :</span>
+                        <span id="p1Lpd" class="dotted-value"></span>
+                      </div>
+                      <div class="dotted-line-row pt-[1mm]"><span class="shrink-0">Pindah Dari :</span><span id="p1Pindah" class="dotted-value"></span></div>
+                    </div>
+
+                    <div class="mt-[13mm] flex flex-col items-center text-center text-[11pt] leading-[1.35]">
+                      <div class="h-[11mm]"></div>
+                      <div>b.p. Pengarah</div>
+                      <div>Penjara Pulau Pinang</div>
+                    </div>
+                    <div class="mt-[9mm] dotted-line-row">
+                      <span class="shrink-0">TARIKH :</span>
+                      <span id="p1TarikhCetak" class="dotted-value"></span>
+                    </div>
+                  </div>
+                  <!-- LAJUR KANAN 50% WAJIB KOSONG -->
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MUKA SURAT 2 -->
+            <div class="a4-sheet font-slip flex flex-col justify-between" style="padding:10mm 14mm 9mm 14mm;">
+              <div class="flex flex-col gap-[2.5mm]">
+                <div class="flex flex-col gap-[1.8mm] text-[9.5pt]">
+                  <div class="flex items-end gap-2"><span class="w-[20mm] font-bold">SMPP</span><span class="font-bold">:</span><span id="p2Smpp" class="flex-1 border-b border-black pb-[1px] pl-1 font-bold uppercase"></span></div>
+                  <div class="flex items-end gap-2"><span class="w-[20mm] font-bold">NAMA</span><span class="font-bold">:</span><span id="p2Nama" class="flex-1 border-b border-black pb-[1px] pl-1 font-bold uppercase"></span></div>
+                </div>
+
+                <!-- Jadual 1 -->
+                <table class="slip-table">
+                  <thead>
+                    <tr>
+                      <th style="width:9mm;">&nbsp;</th>
+                      <th style="width:15mm;">Hari</th>
+                      <th style="width:15mm;">Bln</th>
+                      <th style="width:18mm;">Thn</th>
+                      <th>SLIP PENGIRAAN HUKUMAN DAN REMITAN</th>
+                    </tr>
+                  </thead>
+                  <tbody id="p2SlipBody"></tbody>
+                </table>
+
+                <!-- Jadual 2: Parol -->
+                <table class="slip-table">
+                  <thead>
+                    <tr><th colspan="5" style="font-size:9pt;">PENGIRAAN TARIKH LAYAK PAROL</th></tr>
+                    <tr>
+                      <th style="width:9mm;">&nbsp;</th>
+                      <th style="width:15mm;">Hari</th>
+                      <th style="width:15mm;">Bln</th>
+                      <th style="width:18mm;">Thn</th>
+                      <th>PENGIRAAN</th>
+                    </tr>
+                  </thead>
+                  <tbody id="p2ParolBody"></tbody>
+                </table>
+
+                <!-- Jadual 3: PBSL -->
+                <table class="slip-table">
+                  <thead>
+                    <tr><th colspan="5" style="font-size:9pt;">PENGIRAAN TARIKH LAYAK PBSL</th></tr>
+                    <tr>
+                      <th style="width:9mm;">&nbsp;</th>
+                      <th style="width:15mm;">Hari</th>
+                      <th style="width:15mm;">Bln</th>
+                      <th style="width:18mm;">Thn</th>
+                      <th>PENGIRAAN</th>
+                    </tr>
+                  </thead>
+                  <tbody id="p2PbslBody"></tbody>
+                </table>
+
+                <!-- Jadual 4: Semakan Semasa Masuk -->
+                <table class="slip-table">
+                  <thead>
+                    <tr><th colspan="3" style="font-size:9pt;">SEMAKAN PENGIRAAN HUKUMAN DAN REMITAN SEMASA MASUK</th></tr>
+                    <tr>
+                      <th style="width:46%;text-align:left;">PENGIRAAN DIBUAT OLEH :</th>
+                      <th style="width:32%;">TANDATANGAN</th>
+                      <th style="width:22%;">TARIKH</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td style="height:8mm;">Pegawai Dokumentasi</td><td></td><td></td></tr>
+                    <tr><td colspan="3" style="background:#f7f7f7;font-weight:700;">DISEMAK OLEH :</td></tr>
+                    <tr><td style="height:8mm;">Pegawai Rekod</td><td></td><td></td></tr>
+                    <tr><td style="height:8mm;">Tim. Penguasa Penjara</td><td></td><td></td></tr>
+                    <tr><td colspan="3" style="background:#f7f7f7;font-weight:700;">DISAHKAN OLEH :</td></tr>
+                    <tr><td style="height:8mm;">Peg. Yang Menjaga</td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+
+                <!-- Jadual 5: Peraturan 25 -->
+                <table class="slip-table">
+                  <thead>
+                    <tr><th colspan="3" style="font-size:8.4pt;">SEMAKAN PENGIRAAN HUKUMAN DAN REMITAN MENGIKUT PERATURAN 25, PERATURAN-PERATURAN PENJARA 2000</th></tr>
+                    <tr>
+                      <th style="width:46%;text-align:left;">DISEMAK OLEH :</th>
+                      <th style="width:32%;">TANDATANGAN</th>
+                      <th style="width:22%;">TARIKH</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td style="height:8.5mm;">Peg. Yang Menjaga</td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="mt-1 pt-[1.5mm] border-t border-black/30 flex justify-between text-[7pt] text-black/80">
+                <span>Penjara Pulau Pinang — Akta Penjara 1995 (Akta 537)</span>
+                <span id="p2FooterNote"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOAST STACK -->
+  <div id="toastStack" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    const pad2 = (n) => String(Math.max(0, Math.trunc(n))).padStart(2, '0');
+    const cleanNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0; };
+    const getTodayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+
+    const parseISODate = (iso) => {
+      if (!iso) return null;
+      const m = String(iso).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      const y = +m[1], mo = +m[2], da = +m[3];
+      const dt = new Date(Date.UTC(y, mo - 1, da));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== da) return null;
+      return dt;
+    };
+
+    const daysInMonthUTC = (y, m0) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+    const addYMD = (base, y, m, d) => {
+      const tm = base.getUTCFullYear() * 12 + base.getUTCMonth() + y * 12 + m;
+      const ny = Math.floor(tm / 12);
+      const nm = ((tm % 12) + 12) % 12;
+      const nd = Math.min(base.getUTCDate(), daysInMonthUTC(ny, nm));
+      const dt = new Date(Date.UTC(ny, nm, nd));
+      if (d !== 0) dt.setUTCDate(dt.getUTCDate() + d);
+      return dt;
+    };
+    const subYMD = (base, y, m, d) => {
+      const tm = base.getUTCFullYear() * 12 + base.getUTCMonth() - (y * 12 + m);
+      const ny = Math.floor(tm / 12);
+      const nm = ((tm % 12) + 12) % 12;
+      const nd = Math.min(base.getUTCDate(), daysInMonthUTC(ny, nm));
+      const dt = new Date(Date.UTC(ny, nm, nd));
+      if (d !== 0) dt.setUTCDate(dt.getUTCDate() - d);
+      return dt;
+    };
+    const diffDaysUTC = (a, b) => Math.round((b.getTime() - a.getTime()) / 86400000);
+    const normYMD = (y, m, d) => {
+      let ny = cleanNum(y), nm = cleanNum(m), nd = cleanNum(d);
+      if (nm >= 12) { ny += Math.floor(nm / 12); nm = nm % 12; }
+      return { y: ny, m: nm, d: nd };
+    };
+    const addDur = (a, b) => normYMD(a.y + b.y, a.m + b.m, a.d + b.d);
+    const isZero = (d) => d.y === 0 && d.m === 0 && d.d === 0;
+    const isOneMonthOrLess = (dur) => {
+      const n = normYMD(dur.y, dur.m, dur.d);
+      if (n.y > 0 || n.m > 1) return false;
+      if (n.m === 1 && n.d > 0) return false;
+      if (n.m === 0 && n.d > 31) return false;
+      return true;
+    };
+    const calcOneThird = (dur) => {
+      const n = normYMD(dur.y, dur.m, dur.d);
+      const tm = n.y * 12 + n.m;
+      const m3 = Math.floor(tm / 3);
+      const rem = tm % 3;
+      const d3 = Math.floor((rem * 30 + n.d) / 3);
+      return normYMD(Math.floor(m3 / 12), m3 % 12, d3);
+    };
+    const calcHalf = (dur) => {
+      const n = normYMD(dur.y, dur.m, dur.d);
+      const tm = n.y * 12 + n.m;
+      const m2 = Math.floor(tm / 2);
+      const rem = tm % 2;
+      const d2 = Math.floor((rem * 30 + n.d) / 2);
+      return normYMD(Math.floor(m2 / 12), m2 % 12, d2);
+    };
+    const fmtSlash = (dt) => dt ? `${pad2(dt.getUTCDate())}/${pad2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}` : '';
+    const fmtCells = (dt) => dt ? { h: pad2(dt.getUTCDate()), b: pad2(dt.getUTCMonth() + 1), t: String(dt.getUTCFullYear()) } : { h: '--', b: '--', t: '----' };
+    const fmtDurCells = (d) => { const n = normYMD(d.y, d.m, d.d); return { h: pad2(n.d), b: pad2(n.m), t: pad2(n.y) }; };
+    const fmtWords = (d) => {
+      const n = normYMD(d.y, d.m, d.d);
+      const parts = [];
+      if (n.y) parts.push(`${n.y} Tahun`);
+      if (n.m) parts.push(`${n.m} Bulan`);
+      if (n.d) parts.push(`${n.d} Hari`);
+      return parts.join(' ') || '0 Hari';
+    };
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function showToast(msg, tone = 'info') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      const bg = tone === 'error' ? 'bg-red-800 border-red-300' : tone === 'warning' ? 'bg-amber-800 border-amber-300' : 'bg-[#0f2544] border-[#c59b27]/60';
+      el.className = `pointer-events-auto rounded-lg border ${bg} text-white px-3.5 py-2.5 text-[12.5px] font-medium shadow-lg flex items-center gap-2`;
+      el.innerHTML = `<i class="fa-solid fa-circle-info text-[#d9b44a]"></i><span class="flex-1">${esc(msg)}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    let additionalWarrants = [];
+
+    const PRESETS = [
+      {
+        id: 'denda', label: 'Waran Denda', sub: 'MOHD IKRAM · RM3,000 (6 Bln)',
+        data: () => ({
+          nombor: 'PPP/2026/0142', nama: 'MOHD IKRAM BIN ZAKARIA', namaBapa: 'ZAKARIA', noKp: '851001095001',
+          noKes: 'PA-83RS-275-11/2026', mahkamah: 'Mahkamah Majistret Pulau Pinang (Georgetown)',
+          kesalahan: 'Seksyen 379 Kanun Keseksaan (Mencuri)',
+          tarikhHukum: '2026-11-20', tarikhMasuk: '2026-11-20', tarikhMula: '2026-11-20', tarikhCetak: '2026-11-20',
+          pindahDari: '', catatanPengawasan: '',
+          hukumanY: 0, hukumanM: 0, hukumanD: 0, dendaRM: '3,000.00', dendaY: 0, dendaM: 6, dendaD: 0, kiraRemitanDenda: true,
+          pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+          tarikhSemakan: getTodayISO(), noteMode: 'auto', catatanTambahan: '',
+          additionalWarrants: []
+        })
+      },
+      {
+        id: 'jawi', label: 'Waran Jawi', sub: 'OOI KUANG SIANG · 6 Bln (BEBAS)',
+        data: () => ({
+          nombor: 'PPP/2026/0684', nama: 'OOI KUANG SIANG', namaBapa: '', noKp: '800922025905',
+          noKes: 'PE-83D-878-06/2026', mahkamah: 'Mahkamah Majistret Jawi',
+          kesalahan: 'Seksyen 15(1)(a) Akta Dadah Berbahaya 1952',
+          tarikhHukum: '2026-03-08', tarikhMasuk: '2026-06-23', tarikhMula: '2026-03-08', tarikhCetak: '2026-06-23',
+          pindahDari: '', asasMulaHukuman: 'Dari Tarikh Tangkap 08.03.2026', catatanPengawasan: '2 Tahun Pengawasan AADK',
+          hukumanY: 0, hukumanM: 6, hukumanD: 0, dendaRM: '', dendaY: 0, dendaM: 0, dendaD: 0, kiraRemitanDenda: true,
+          pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+          tarikhSemakan: getTodayISO(), noteMode: 'auto', catatanTambahan: '',
+          additionalWarrants: []
+        })
+      },
+      {
+        id: 'sesyen', label: 'Waran Sesyen', sub: 'SUREE BIN OMAR · 12 Bln (EPD)',
+        data: () => ({
+          nombor: 'PPP/2026/1108', nama: 'SUREE BIN OMAR', namaBapa: 'OMAR', noKp: '650820075169',
+          noKes: 'PA-62D-64-02/2026', mahkamah: 'Mahkamah Sesyen Pulau Pinang (Georgetown)',
+          kesalahan: 'Seksyen 15(1)(a) Akta Dadah Berbahaya 1952',
+          tarikhHukum: '2026-02-11', tarikhMasuk: '2026-11-04', tarikhMula: '2026-02-11', tarikhCetak: '2026-11-04',
+          pindahDari: '', asasMulaHukuman: 'Dari Tarikh Dituduh 11.02.2026', catatanPengawasan: '2 Tahun Pengawasan',
+          hukumanY: 0, hukumanM: 12, hukumanD: 0, dendaRM: '', dendaY: 0, dendaM: 0, dendaD: 0, kiraRemitanDenda: true,
+          pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+          tarikhSemakan: getTodayISO(), noteMode: 'auto', catatanTambahan: '',
+          additionalWarrants: []
+        })
+      },
+      {
+        id: 'cont', label: 'Waran Cont', sub: 'VASUDEVAN · 3 Thn + Denda 6 Bln',
+        data: () => ({
+          nombor: 'PPP/2026/0806', nama: 'VASUDEVAN A/L MANIAK', namaBapa: 'MANIAK', noKp: '780514075321',
+          noKes: 'PA-62JS-119-08/2026', mahkamah: 'Mahkamah Sesyen Pulau Pinang',
+          kesalahan: 'Seksyen 324 Kanun Keseksaan',
+          tarikhHukum: '2026-08-06', tarikhMasuk: '2026-08-06', tarikhMula: '2026-08-06', tarikhCetak: '2026-08-06',
+          pindahDari: '', catatanPengawasan: '',
+          hukumanY: 3, hukumanM: 0, hukumanD: 0, dendaRM: '5,000.00', dendaY: 0, dendaM: 6, dendaD: 0, kiraRemitanDenda: true,
+          pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+          tarikhSemakan: getTodayISO(), noteMode: 'auto', catatanTambahan: '',
+          additionalWarrants: []
+        })
+      },
+      {
+        id: 'sebulan', label: 'Contoh 1 Bulan', sub: 'Seksyen 44 (Remitan = 0)',
+        data: () => ({
+          nombor: 'PPP/2026/1210', nama: 'MOHD RIZAL BIN KAMARUDDIN', namaBapa: 'KAMARUDDIN', noKp: '910305075411',
+          noKes: 'PA-83RS-309-12/2026', mahkamah: 'Mahkamah Majistret Pulau Pinang',
+          kesalahan: 'Seksyen 379A Kanun Keseksaan',
+          tarikhHukum: '2026-12-10', tarikhMasuk: '2026-12-10', tarikhMula: '2026-12-10', tarikhCetak: '2026-12-10',
+          pindahDari: '', catatanPengawasan: '',
+          hukumanY: 0, hukumanM: 1, hukumanD: 0, dendaRM: '', dendaY: 0, dendaM: 0, dendaD: 0, kiraRemitanDenda: true,
+          pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+          tarikhSemakan: getTodayISO(), noteMode: 'auto', catatanTambahan: 'Sek. 44: Tiada remitan',
+          additionalWarrants: []
+        })
+      },
+      {
+        id: 'multi', label: 'Contoh Multi-Waran', sub: 'AHMAD FIRDAUS · 2 Kes + Denda',
+        data: () => ({
+          nombor: 'PPP/2026/0901', nama: 'AHMAD FIRDAUS BIN HASSAN', namaBapa: 'HASSAN', noKp: '890418075883',
+          noKes: 'PA-83RS-110-08/2026', mahkamah: 'Mahkamah Majistret Pulau Pinang',
+          kesalahan: 'Seksyen 379 Kanun Keseksaan (Mencuri)',
+          tarikhHukum: '2026-08-01', tarikhMasuk: '2026-08-01', tarikhMula: '2026-08-01', tarikhCetak: getTodayISO(),
+          pindahDari: '', catatanPengawasan: '',
+          hukumanY: 1, hukumanM: 0, hukumanD: 0, dendaRM: '', dendaY: 0, dendaM: 0, dendaD: 0, kiraRemitanDenda: true,
+          pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+          tarikhSemakan: getTodayISO(), noteMode: 'auto', catatanTambahan: '2 kes berturut-turut',
+          additionalWarrants: [
+            {
+              id: 'm1', noKes: 'PA-83RS-215-09/2026', mahkamah: 'Mahkamah Majistret Bukit Mertajam',
+              kesalahan: 'Seksyen 380 Kanun Keseksaan', tarikhMula: '2026-09-12', mode: 'consecutive',
+              hukumanY: 0, hukumanM: 6, hukumanD: 0, dendaRM: '2,000.00', dendaY: 0, dendaM: 3, dendaD: 0, kiraRemitanDenda: true
+            }
+          ]
+        })
+      }
+    ];
+
+    function renderPresetButtons() {
+      const grid = document.getElementById('presetGrid');
+      grid.innerHTML = PRESETS.map((p) => `
+        <button type="button" onclick="loadPreset('${p.id}')" class="flex flex-col items-start rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-left hover:border-[#c59b27] hover:bg-[#fcf7e8] transition-colors">
+          <span class="text-[12px] font-bold text-[#0f2544]">${esc(p.label)}</span>
+          <span class="text-[10.5px] text-slate-500 truncate w-full">${esc(p.sub)}</span>
+        </button>
+      `).join('');
+    }
+
+    function applyFormData(d) {
+      const ids = ['nombor','nama','namaBapa','noKp','noKes','mahkamah','kesalahan','tarikhHukum','tarikhMasuk','tarikhMula','tarikhCetak','pindahDari','asasMulaHukuman','catatanPengawasan','hukumanY','hukumanM','hukumanD','dendaRM','dendaY','dendaM','dendaD','pelucutanY','pelucutanM','pelucutanD','pelucutanKes','tarikhSemakan','noteMode','catatanTambahan'];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = d[id] ?? '';
+      });
+      document.getElementById('kiraRemitanDenda').checked = !!d.kiraRemitanDenda;
+      additionalWarrants = JSON.parse(JSON.stringify(d.additionalWarrants || []));
+      renderAdditionalWarrants();
+      updateAll();
+    }
+
+    function loadPreset(id) {
+      const p = PRESETS.find((x) => x.id === id);
+      if (!p) return;
+      applyFormData(p.data());
+      showToast(`Preset "${p.label}" dimuatkan.`, 'info');
+    }
+
+    function resetForm() {
+      const today = getTodayISO();
+      applyFormData({
+        nombor: '', nama: '', namaBapa: '', noKp: '', noKes: '', mahkamah: '', kesalahan: '',
+        tarikhHukum: today, tarikhMasuk: today, tarikhMula: today, tarikhCetak: today, pindahDari: '', asasMulaHukuman: '', catatanPengawasan: '',
+        hukumanY: 0, hukumanM: 0, hukumanD: 0, dendaRM: '', dendaY: 0, dendaM: 0, dendaD: 0, kiraRemitanDenda: true,
+        pelucutanY: 0, pelucutanM: 0, pelucutanD: 0, pelucutanKes: '',
+        tarikhSemakan: today, noteMode: 'auto', catatanTambahan: '', additionalWarrants: []
+      });
+      showToast('Semua medan borang telah dikosongkan.', 'info');
+    }
+
+    function renderAdditionalWarrants() {
+      document.getElementById('warrantCount').textContent = additionalWarrants.length + 1;
+      const list = document.getElementById('additionalWarrantsList');
+      if (!additionalWarrants.length) {
+        list.innerHTML = `<p class="text-center text-[11.5px] text-slate-500 py-2">Tiada waran tambahan. Klik <strong>Tambah</strong> atau tandakan kotak semak pada bahagian imbasan waran.</p>`;
+        return;
+      }
+      list.innerHTML = additionalWarrants.map((w, idx) => `
+        <div class="rounded-md border border-slate-200 bg-slate-50 p-3 text-[12px]">
+          <div class="flex items-center justify-between mb-2">
+            <strong class="text-[#0f2544]">Waran Tambahan #${idx + 2}</strong>
+            <div class="flex items-center gap-1.5">
+              <select onchange="updateW('${w.id}','mode',this.value)" class="border border-slate-300 rounded px-1.5 py-0.5 text-[11px] bg-white font-semibold">
+                <option value="consecutive" ${w.mode==='consecutive'?'selected':''}>Berturut-turut</option>
+                <option value="concurrent" ${w.mode==='concurrent'?'selected':''}>Serentak</option>
+              </select>
+              <button type="button" onclick="removeW('${w.id}')" class="text-red-600 hover:bg-red-100 rounded p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[10.5px] font-semibold text-slate-600">No. Kes</label><input type="text" value="${esc(w.noKes)}" oninput="updateW('${w.id}','noKes',this.value)" class="w-full rounded border border-slate-300 px-2 py-1 text-[12px] uppercase bg-white" /></div>
+            <div><label class="block text-[10.5px] font-semibold text-slate-600">Tarikh Mula</label><input type="date" value="${esc(w.tarikhMula)}" oninput="updateW('${w.id}','tarikhMula',this.value)" class="w-full rounded border border-slate-300 px-2 py-1 text-[12px] bg-white" /></div>
+            <div class="col-span-2"><label class="block text-[10.5px] font-semibold text-slate-600">Mahkamah</label><input type="text" value="${esc(w.mahkamah)}" oninput="updateW('${w.id}','mahkamah',this.value)" class="w-full rounded border border-slate-300 px-2 py-1 text-[12px] bg-white" /></div>
+            <div class="col-span-2"><label class="block text-[10.5px] font-semibold text-slate-600">Kesalahan</label><input type="text" value="${esc(w.kesalahan)}" oninput="updateW('${w.id}','kesalahan',this.value)" class="w-full rounded border border-slate-300 px-2 py-1 text-[12px] bg-white" /></div>
+          </div>
+          <div class="mt-2">
+            <span class="block text-[10.5px] font-semibold text-slate-600 mb-1">Tempoh Penjara (Thn / Bln / Hari)</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input type="number" min="0" value="${cleanNum(w.hukumanY)}" oninput="updateW('${w.id}','hukumanY',cleanNum(this.value))" class="rounded border border-slate-300 py-1 text-center font-semibold bg-white" />
+              <input type="number" min="0" value="${cleanNum(w.hukumanM)}" oninput="updateW('${w.id}','hukumanM',cleanNum(this.value))" class="rounded border border-slate-300 py-1 text-center font-semibold bg-white" />
+              <input type="number" min="0" value="${cleanNum(w.hukumanD)}" oninput="updateW('${w.id}','hukumanD',cleanNum(this.value))" class="rounded border border-slate-300 py-1 text-center font-semibold bg-white" />
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10.5px] font-semibold text-slate-600">Denda Gagal Bayar (Thn / Bln / Hari)</span>
+              <input type="text" placeholder="RM" value="${esc(w.dendaRM)}" oninput="updateW('${w.id}','dendaRM',this.value)" class="w-20 rounded border border-slate-300 px-1.5 py-0.5 text-right text-[11px] bg-white" />
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input type="number" min="0" value="${cleanNum(w.dendaY)}" oninput="updateW('${w.id}','dendaY',cleanNum(this.value))" class="rounded border border-slate-300 py-1 text-center font-semibold bg-white" />
+              <input type="number" min="0" value="${cleanNum(w.dendaM)}" oninput="updateW('${w.id}','dendaM',cleanNum(this.value))" class="rounded border border-slate-300 py-1 text-center font-semibold bg-white" />
+              <input type="number" min="0" value="${cleanNum(w.dendaD)}" oninput="updateW('${w.id}','dendaD',cleanNum(this.value))" class="rounded border border-slate-300 py-1 text-center font-semibold bg-white" />
+            </div>
+            <label class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+              <input type="checkbox" ${w.kiraRemitanDenda?'checked':''} onchange="updateW('${w.id}','kiraRemitanDenda',this.checked)" class="w-3.5 h-3.5" />
+              <span>Kira Remitan 1/3 bagi denda ini</span>
+            </label>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addWarrant() {
+      additionalWarrants.push({
+        id: 'w-' + Date.now(), noKes: '', mahkamah: document.getElementById('mahkamah').value,
+        kesalahan: '', tarikhMula: document.getElementById('tarikhMula').value || getTodayISO(),
+        mode: 'consecutive', hukumanY: 0, hukumanM: 6, hukumanD: 0,
+        dendaRM: '', dendaY: 0, dendaM: 0, dendaD: 0, kiraRemitanDenda: true
+      });
+      renderAdditionalWarrants();
+      updateAll();
+      showToast('Waran tambahan ditambah.', 'info');
+    }
+    function updateW(id, key, val) {
+      const w = additionalWarrants.find((x) => x.id === id);
+      if (!w) return;
+      w[key] = val;
+      updateAll();
+    }
+    function removeW(id) {
+      additionalWarrants = additionalWarrants.filter((x) => x.id !== id);
+      renderAdditionalWarrants();
+      updateAll();
+      showToast('Waran tambahan dipadam.', 'info');
+    }
+    function sortWarrants() {
+      if (!additionalWarrants.length) { showToast('Tiada waran tambahan untuk disusun.', 'info'); return; }
+      const main = {
+        noKes: document.getElementById('noKes').value,
+        mahkamah: document.getElementById('mahkamah').value,
+        kesalahan: document.getElementById('kesalahan').value,
+        tarikhMula: document.getElementById('tarikhMula').value || '9999-12-31',
+        mode: 'consecutive',
+        hukumanY: cleanNum(document.getElementById('hukumanY').value),
+        hukumanM: cleanNum(document.getElementById('hukumanM').value),
+        hukumanD: cleanNum(document.getElementById('hukumanD').value),
+        dendaRM: document.getElementById('dendaRM').value,
+        dendaY: cleanNum(document.getElementById('dendaY').value),
+        dendaM: cleanNum(document.getElementById('dendaM').value),
+        dendaD: cleanNum(document.getElementById('dendaD').value),
+        kiraRemitanDenda: document.getElementById('kiraRemitanDenda').checked,
+      };
+      const all = [main, ...additionalWarrants.map((w) => ({ ...w, tarikhMula: w.tarikhMula || '9999-12-31' }))];
+      all.sort((a, b) => a.tarikhMula.localeCompare(b.tarikhMula));
+      const [first, ...rest] = all;
+      document.getElementById('noKes').value = first.noKes;
+      document.getElementById('mahkamah').value = first.mahkamah;
+      document.getElementById('kesalahan').value = first.kesalahan;
+      if (first.tarikhMula !== '9999-12-31') document.getElementById('tarikhMula').value = first.tarikhMula;
+      document.getElementById('hukumanY').value = first.hukumanY;
+      document.getElementById('hukumanM').value = first.hukumanM;
+      document.getElementById('hukumanD').value = first.hukumanD;
+      document.getElementById('dendaRM').value = first.dendaRM;
+      document.getElementById('dendaY').value = first.dendaY;
+      document.getElementById('dendaM').value = first.dendaM;
+      document.getElementById('dendaD').value = first.dendaD;
+      document.getElementById('kiraRemitanDenda').checked = !!first.kiraRemitanDenda;
+      additionalWarrants = rest.map((r, i) => ({ ...r, id: 'w-' + Date.now() + '-' + i, tarikhMula: r.tarikhMula === '9999-12-31' ? '' : r.tarikhMula }));
+      renderAdditionalWarrants();
+      updateAll();
+      showToast('Semua waran disusun mengikut tarikh mula terawal.', 'info');
+    }
+
+    function buildSentenceStr(prison, rm, fine, kiraDenda, prefix, modeLabel, asasMula) {
+      const parts = [];
+      if (!isZero(prison)) {
+        const base = `Penjara ${fmtWords(prison)}`;
+        parts.push(asasMula && asasMula.trim() ? `${base} ${asasMula.trim()}` : base);
+      }
+      if (!isZero(fine) || (rm && rm.trim())) {
+        parts.push(`Denda${rm && rm.trim() ? ' RM ' + rm.trim() : ''}${!isZero(fine) ? ' gagal bayar ' + fmtWords(fine) + ' penjara' + (kiraDenda ? '' : ' (tanpa remitan)') : ''}`);
+      }
+      let txt = parts.join(' + ') || 'Tiada tempoh';
+      if (modeLabel) txt += ` [${modeLabel}]`;
+      return prefix ? `${prefix}: ${txt}` : txt;
+    }
+
+    function renderSlipRows(tbodyId, rows) {
+      document.getElementById(tbodyId).innerHTML = rows.map((r) => `
+        <tr style="background:${r.dangerHl ? '#fef2f2' : r.hl ? '#f2f2f2' : '#fff'};color:${r.dangerHl ? '#b91c1c' : '#000'};">
+          <td style="text-align:center;font-weight:700;">${esc(r.sym) || '&nbsp;'}</td>
+          <td style="text-align:center;${r.bold?'font-weight:700;':''}${r.ul?'text-decoration:underline;':''}" class="tabular-nums">${esc(r.h)}</td>
+          <td style="text-align:center;${r.bold?'font-weight:700;':''}${r.ul?'text-decoration:underline;':''}" class="tabular-nums">${esc(r.b)}</td>
+          <td style="text-align:center;${r.bold?'font-weight:700;':''}${r.ul?'text-decoration:underline;':''}" class="tabular-nums">${esc(r.t)}</td>
+          <td>
+            <span style="${r.bold?'font-weight:700;':''}">${esc(r.label)}</span>
+            ${r.sub ? `<span style="display:block;font-size:7.8pt;margin-top:1px;">${esc(r.sub)}</span>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateAll() {
+      const nombor = document.getElementById('nombor').value;
+      const nama = document.getElementById('nama').value;
+      const namaBapa = document.getElementById('namaBapa').value;
+      const noKp = document.getElementById('noKp').value;
+      const noKes = document.getElementById('noKes').value;
+      const mahkamah = document.getElementById('mahkamah').value;
+      const kesalahan = document.getElementById('kesalahan').value;
+      const tarikhHukum = document.getElementById('tarikhHukum').value;
+      const tarikhMasuk = document.getElementById('tarikhMasuk').value;
+      const tarikhMula = document.getElementById('tarikhMula').value;
+      const tarikhCetak = document.getElementById('tarikhCetak').value;
+      const pindahDari = document.getElementById('pindahDari').value;
+      const asasMulaHukuman = document.getElementById('asasMulaHukuman').value;
+      const catatanPengawasan = document.getElementById('catatanPengawasan').value;
+      const kiraDendaMain = document.getElementById('kiraRemitanDenda').checked;
+      const dendaRM = document.getElementById('dendaRM').value;
+
+      const startDate = parseISODate(tarikhMula) || parseISODate(tarikhMasuk) || parseISODate(tarikhHukum);
+      const mainPrison = normYMD(document.getElementById('hukumanY').value, document.getElementById('hukumanM').value, document.getElementById('hukumanD').value);
+      const mainFine = normYMD(document.getElementById('dendaY').value, document.getElementById('dendaM').value, document.getElementById('dendaD').value);
+
+      let totalDur = addDur(mainPrison, mainFine);
+      let remBase = kiraDendaMain ? addDur(mainPrison, mainFine) : { ...mainPrison };
+
+      const caseList = noKes.trim() ? [noKes.trim()] : [];
+      const courtList = mahkamah.trim() ? [mahkamah.trim()] : [];
+      const offList = kesalahan.trim() ? [additionalWarrants.length && noKes.trim() ? `(${noKes.trim()}) ${kesalahan.trim()}` : kesalahan.trim()] : [];
+      const sentList = [buildSentenceStr(mainPrison, dendaRM, mainFine, kiraDendaMain, additionalWarrants.length ? 'Kes Utama' : '', '', asasMulaHukuman)];
+
+      additionalWarrants.forEach((w, idx) => {
+        const wp = normYMD(w.hukumanY, w.hukumanM, w.hukumanD);
+        const wf = normYMD(w.dendaY, w.dendaM, w.dendaD);
+        const wt = addDur(wp, wf);
+        const wr = w.kiraRemitanDenda ? wt : wp;
+        if (w.noKes.trim()) caseList.push(w.noKes.trim());
+        if (w.mahkamah.trim() && !courtList.includes(w.mahkamah.trim())) courtList.push(w.mahkamah.trim());
+        if (w.kesalahan.trim()) offList.push(w.noKes.trim() ? `(${w.noKes.trim()}) ${w.kesalahan.trim()}` : `(${idx + 2}) ${w.kesalahan.trim()}`);
+        sentList.push(buildSentenceStr(wp, w.dendaRM, wf, w.kiraRemitanDenda, `Kes ${idx + 2}`, w.mode === 'consecutive' ? 'Berturut-turut' : 'Serentak'));
+        if (w.mode === 'consecutive') {
+          totalDur = addDur(totalDur, wt);
+          remBase = addDur(remBase, wr);
+        } else if (startDate) {
+          const curEnd = addYMD(startDate, totalDur.y, totalDur.m, totalDur.d);
+          const ws = parseISODate(w.tarikhMula) || startDate;
+          const we = addYMD(ws, wt.y, wt.m, wt.d);
+          const extra = diffDaysUTC(curEnd, we);
+          if (extra > 0) {
+            totalDur = addDur(totalDur, { y: 0, m: 0, d: extra });
+            if (w.kiraRemitanDenda || !isZero(wp)) remBase = addDur(remBase, { y: 0, m: 0, d: extra });
+          }
+        }
+      });
+      const combinedSentence = (() => {
+        const b = sentList.join(' | ');
+        const p = catatanPengawasan.trim();
+        return p ? (b ? `${b} dan ${p}` : p) : b;
+      })();
+
+      const afterAdd = startDate ? addYMD(startDate, totalDur.y, totalDur.m, totalDur.d) : null;
+      const totalDays = startDate && afterAdd ? Math.max(0, diffDaysUTC(startDate, afterAdd)) : 0;
+      const lpd = afterAdd ? subYMD(afterAdd, 0, 0, 1) : null;
+
+      const sec44Excluded = !isZero(totalDur) && isOneMonthOrLess(totalDur);
+      const remDur = (sec44Excluded || isZero(totalDur) || isOneMonthOrLess(remBase)) ? { y: 0, m: 0, d: 0 } : calcOneThird(remBase);
+      const afterRem = lpd ? subYMD(lpd, remDur.y, remDur.m, remDur.d) : null;
+      const plusOne = !isZero(remDur);
+      const epd = afterRem ? (plusOne ? addYMD(afterRem, 0, 0, 1) : new Date(afterRem.getTime())) : null;
+
+      const forf = normYMD(document.getElementById('pelucutanY').value, document.getElementById('pelucutanM').value, document.getElementById('pelucutanD').value);
+      const hasForf = !isZero(forf);
+      const forfKes = document.getElementById('pelucutanKes').value.trim();
+      const epdBaru = epd ? (hasForf ? addYMD(epd, forf.y, forf.m, forf.d) : new Date(epd.getTime())) : null;
+      const effEpd = hasForf ? epdBaru : epd;
+
+      const parolOk = totalDays >= 365;
+      const parolDur = calcHalf(totalDur);
+      const parolDate = (startDate && parolOk) ? addYMD(startDate, parolDur.y, parolDur.m, parolDur.d) : null;
+
+      const pbslDur = isZero(totalDur) ? { y: 0, m: 0, d: 0 } : calcOneThird(totalDur);
+      const pbslDate = (startDate && !isZero(totalDur)) ? addYMD(startDate, pbslDur.y, pbslDur.m, pbslDur.d) : null;
+
+      document.getElementById('sec44Alert').classList.toggle('hidden', !sec44Excluded);
+      document.getElementById('stripSec44').classList.toggle('hidden', !sec44Excluded);
+      document.getElementById('summaryTotal').textContent = fmtWords(totalDur);
+      document.getElementById('summaryRem').textContent = fmtWords(remDur);
+      document.getElementById('summaryParol').textContent = parolOk ? fmtWords(parolDur) : 'Tidak Layak (<1 Thn)';
+
+      const semDate = parseISODate(document.getElementById('tarikhSemakan').value);
+      const masDate = parseISODate(tarikhMasuk);
+      const stripEpdEl = document.getElementById('stripEpd');
+      stripEpdEl.textContent = fmtSlash(effEpd) || '—';
+      stripEpdEl.className = 'tabular-nums ' + (lpd && effEpd && semDate && (semDate.getTime() >= effEpd.getTime() || (masDate && masDate.getTime() >= effEpd.getTime())) ? 'text-red-700' : 'text-[#0f2544]');
+      document.getElementById('stripLpd').textContent = fmtSlash(lpd) || '—';
+      document.getElementById('stripParol').textContent = parolOk ? fmtSlash(parolDate) : 'Tidak Layak (<1 Thn)';
+      document.getElementById('stripPbsl').textContent = fmtSlash(pbslDate) || '—';
+
+      // Status & Remark
+      let status = 'DALAM', badgeText = 'MASIH DALAM TEMPOH', detail = 'Hukuman sedang dijalankan.';
+      const banner = document.getElementById('statusBanner');
+      const badge = document.getElementById('statusBadge');
+      if (lpd && effEpd && semDate) {
+        if (semDate.getTime() >= effEpd.getTime() || (masDate && masDate.getTime() >= effEpd.getTime())) {
+          status = 'BEBAS'; badgeText = 'BEBAS (EPD)';
+          detail = `Tamat mengikut EPD (${fmtSlash(effEpd)}).`;
+          banner.className = 'flex-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-red-900';
+          badge.className = 'inline-flex items-center gap-1.5 rounded bg-red-700 text-white px-2 py-0.5 text-[11px] font-bold uppercase whitespace-nowrap';
+        } else {
+          detail = `Baki ${diffDaysUTC(semDate, effEpd)} hari ke EPD (${fmtSlash(effEpd)}).`;
+          banner.className = 'flex-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#0f2544]/20 bg-white px-3 py-2 text-[#0f2544]';
+          badge.className = 'inline-flex items-center gap-1.5 rounded bg-[#0f2544] text-[#f8efd2] px-2 py-0.5 text-[11px] font-bold uppercase whitespace-nowrap';
+        }
+      }
+      badge.textContent = badgeText;
+      document.getElementById('statusDetail').textContent = detail;
+
+      const mode = document.getElementById('noteMode').value;
+      const extra = document.getElementById('catatanTambahan').value.trim();
+      const rBox = document.getElementById('p1RemarkBox');
+      let rTitle = '', rSub = '', rShow = false, rDanger = false;
+      if (mode === 'bebas_lpd') { rShow = true; rDanger = true; rTitle = 'REMARK: BEBAS — TAMAT LPD'; rSub = lpd ? `LPD: ${fmtSlash(lpd)}` : ''; }
+      else if (mode === 'cukup_tempoh') { rShow = true; rTitle = 'REMARK: CUKUP TEMPOH — LAYAK EPD'; rSub = effEpd ? `EPD: ${fmtSlash(effEpd)}` : ''; }
+      else if (mode === 'bebas_parol') { rShow = true; rTitle = 'REMARK: BEBAS PAROL (SEK. 46E/F)'; rSub = parolDate ? `Parol: ${fmtSlash(parolDate)}` : ''; }
+      else if (mode === 'bebas_pbsl') { rShow = true; rTitle = 'REMARK: BEBAS PBSL'; rSub = pbslDate ? `PBSL: ${fmtSlash(pbslDate)}` : ''; }
+      else if (mode === 'auto') {
+        if (status === 'BEBAS') { rShow = true; rDanger = true; rTitle = 'REMARK: BEBAS — TAMAT EPD'; rSub = `Semak: ${fmtSlash(semDate)} | EPD: ${fmtSlash(effEpd)}`; }
+        else if (extra) { rShow = true; rTitle = 'REMARK'; }
+      }
+      rBox.className = (rShow ? '' : 'hidden ') + (rDanger
+        ? 'mb-[5mm] px-[3.5mm] py-[1.8mm] text-center font-slip text-red-700 border-[2px] border-red-700 bg-red-50 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5'
+        : 'mb-[5mm] px-[3.5mm] py-[1.8mm] text-center font-slip text-black border-[1.75px] border-black bg-[#fafafa] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5');
+      document.getElementById('p1RemarkTitle').textContent = rTitle;
+      document.getElementById('p1RemarkSub').textContent = rSub ? `· ${rSub}` : '';
+      document.getElementById('p1RemarkExtra').textContent = extra ? `· ${extra}` : '';
+
+      // Populate Page 1
+      document.getElementById('p1Nombor').textContent = nombor;
+      document.getElementById('p1Nama').textContent = nama;
+      document.getElementById('p1Bapa').textContent = namaBapa;
+      document.getElementById('p1Mahkamah').textContent = courtList.join(' / ');
+      document.getElementById('p1Kesalahan').textContent = offList.join(' ; ');
+      document.getElementById('p1Hukuman').textContent = combinedSentence;
+      document.getElementById('p1TarikhHukum').textContent = fmtSlash(parseISODate(tarikhHukum));
+      document.getElementById('p1TarikhMasuk').textContent = fmtSlash(parseISODate(tarikhMasuk));
+      const p1EpdEl = document.getElementById('p1Epd');
+      p1EpdEl.textContent = fmtSlash(effEpd);
+      p1EpdEl.style.color = status === 'BEBAS' ? '#b91c1c' : '#000';
+      document.getElementById('p1Lpd').textContent = fmtSlash(lpd);
+      document.getElementById('p1Pindah').textContent = pindahDari;
+      document.getElementById('p1TarikhCetak').textContent = fmtSlash(parseISODate(tarikhCetak));
+
+      // Populate Page 2
+      document.getElementById('p2Smpp').textContent = nombor;
+      document.getElementById('p2Nama').textContent = nama + (noKp ? ` (${noKp})` : '');
+      document.getElementById('p2FooterNote').textContent = extra ? `Catatan: ${extra}` : '';
+
+      const cs = fmtCells(startDate), ct = fmtDurCells(totalDur), ca = fmtCells(afterAdd), cl = fmtCells(lpd);
+      const cr = fmtDurCells(remDur), car = fmtCells(afterRem), ce = fmtCells(epd), cf = fmtDurCells(forf), ceb = fmtCells(epdBaru);
+
+      renderSlipRows('p2SlipBody', [
+        { sym: '', ...cs, label: 'Tarikh Mula Jalani Hukuman' },
+        { sym: '+', ...ct, label: 'Hukuman', ul: true },
+        { sym: '=', ...ca, label: 'Jumlah Tarikh Selepas Tambah Hukuman', bold: true },
+        { sym: '-', h: '01', b: '00', t: '00', label: 'Tolak 1 Hari', ul: true },
+        { sym: '=', ...cl, label: 'Tarikh Bebas Sehabis Lewat (LPD)', bold: true, hl: true },
+        { sym: '-', ...cr, label: 'Remitan', sub: sec44Excluded ? '(Tiada remitan — Seksyen 44, Akta Penjara 1995: hukuman ≤ 1 bulan)' : '(1/3 — Seksyen 44, Akta Penjara 1995)', ul: true },
+        { sym: '=', ...car, label: 'Tarikh Selepas Tolak Remitan' },
+        { sym: '+', h: plusOne ? '01' : '00', b: '00', t: '00', label: plusOne ? 'Ditambah 1 Hari' : 'Ditambah 1 Hari (Tiada Remitan — 0 Hari)', ul: true },
+        { sym: '=', ...ce, label: 'Tarikh Bebas Sehabis Awal (EPD)', bold: true, hl: true, dangerHl: !hasForf && status === 'BEBAS' },
+        { sym: '+', ...cf, label: forfKes ? `Pelucutan Remitan & No. Kes (${forfKes})` : 'Pelucutan Remitan & No. Kes', ul: true },
+        { sym: '=', ...ceb, label: 'Tarikh Bebas Sehabis Awal (EPD) Baru', bold: true, hl: hasForf, dangerHl: hasForf && status === 'BEBAS' },
+      ]);
+
+      const cp = fmtDurCells(parolDur), cpd = fmtCells(parolDate);
+      renderSlipRows('p2ParolBody', [
+        { sym: '', ...cs, label: 'Tarikh Mula Menjalani Hukuman' },
+        { sym: '+', h: parolOk ? cp.h : '--', b: parolOk ? cp.b : '--', t: parolOk ? cp.t : '--', label: '½ Daripada hukuman', sub: parolOk ? '(Seksyen 46E & 46F, Akta Penjara 1995)' : '(Tidak Layak < 1 Tahun)', ul: true },
+        { sym: '=', h: parolOk ? cpd.h : '--', b: parolOk ? cpd.b : '--', t: parolOk ? cpd.t : '----', label: parolOk ? 'Tarikh Layak Parol' : 'Tarikh Layak Parol (Tidak Layak < 1 Tahun)', bold: true },
+      ]);
+
+      const cb = fmtDurCells(pbslDur), cbd = fmtCells(pbslDate);
+      renderSlipRows('p2PbslBody', [
+        { sym: '', ...cs, label: 'Tarikh Mula Menjalani Hukuman' },
+        { sym: '+', h: !isZero(totalDur) ? cb.h : '--', b: !isZero(totalDur) ? cb.b : '--', t: !isZero(totalDur) ? cb.t : '--', label: '⅓ Daripada hukuman', ul: true },
+        { sym: '=', h: !isZero(totalDur) ? cbd.h : '--', b: !isZero(totalDur) ? cbd.b : '--', t: !isZero(totalDur) ? cbd.t : '----', label: 'Tarikh Layak PBSL', bold: true },
+      ]);
+      window.__lastPdfData = {
+        nombor, nama, namaBapa, noKp, mahkamah: courtList.join(' / '),
+        kesalahan: offList.join(' ; '), hukuman: combinedSentence,
+        tarikhHukum: fmtSlash(parseISODate(tarikhHukum)),
+        tarikhMasuk: fmtSlash(parseISODate(tarikhMasuk)),
+        epd: fmtSlash(effEpd), lpd: fmtSlash(lpd), pindahDari,
+        tarikhCetak: fmtSlash(parseISODate(tarikhCetak)),
+        extra, rShow, rDanger, rTitle, rSub, status,
+        slipRows: [
+          { sym: '', ...cs, label: 'Tarikh Mula Jalani Hukuman' },
+          { sym: '+', ...ct, label: 'Hukuman' },
+          { sym: '=', ...ca, label: 'Jumlah Tarikh Selepas Tambah Hukuman', bold: true },
+          { sym: '-', h: '01', b: '00', t: '00', label: 'Tolak 1 Hari' },
+          { sym: '=', ...cl, label: 'Tarikh Bebas Sehabis Lewat (LPD)', bold: true, hl: true },
+          { sym: '-', ...cr, label: 'Remitan', sub: sec44Excluded ? '(Tiada remitan — Seksyen 44, Akta Penjara 1995: hukuman ≤ 1 bulan)' : '(1/3 — Seksyen 44, Akta Penjara 1995)' },
+          { sym: '=', ...car, label: 'Tarikh Selepas Tolak Remitan' },
+          { sym: '+', h: plusOne ? '01' : '00', b: '00', t: '00', label: plusOne ? 'Ditambah 1 Hari' : 'Ditambah 1 Hari (Tiada Remitan — 0 Hari)' },
+          { sym: '=', ...ce, label: 'Tarikh Bebas Sehabis Awal (EPD)', bold: true, hl: true, dangerHl: !hasForf && status === 'BEBAS' },
+          { sym: '+', ...cf, label: forfKes ? `Pelucutan Remitan & No. Kes (${forfKes})` : 'Pelucutan Remitan & No. Kes' },
+          { sym: '=', ...ceb, label: 'Tarikh Bebas Sehabis Awal (EPD) Baru', bold: true, hl: hasForf, dangerHl: hasForf && status === 'BEBAS' },
+        ],
+        parolRows: [
+          { sym: '', ...cs, label: 'Tarikh Mula Menjalani Hukuman' },
+          { sym: '+', h: parolOk ? cp.h : '--', b: parolOk ? cp.b : '--', t: parolOk ? cp.t : '--', label: '½ Daripada hukuman', sub: parolOk ? '(Seksyen 46E & 46F, Akta Penjara 1995)' : '(Tidak Layak < 1 Tahun)' },
+          { sym: '=', h: parolOk ? cpd.h : '--', b: parolOk ? cpd.b : '--', t: parolOk ? cpd.t : '----', label: parolOk ? 'Tarikh Layak Parol' : 'Tarikh Layak Parol (Tidak Layak < 1 Tahun)', bold: true },
+        ],
+        pbslRows: [
+          { sym: '', ...cs, label: 'Tarikh Mula Menjalani Hukuman' },
+          { sym: '+', h: !isZero(totalDur) ? cb.h : '--', b: !isZero(totalDur) ? cb.b : '--', t: !isZero(totalDur) ? cb.t : '--', label: '⅓ Daripada hukuman' },
+          { sym: '=', h: !isZero(totalDur) ? cbd.h : '--', b: !isZero(totalDur) ? cbd.b : '--', t: !isZero(totalDur) ? cbd.t : '----', label: 'Tarikh Layak PBSL', bold: true },
+        ],
+      };
+    }
+
+    function setZoom(z) {
+      document.getElementById('zoomWrapper').style.transform = `scale(${z})`;
+      document.querySelectorAll('.zoom-btn').forEach((btn) => {
+        const active = Math.abs(parseFloat(btn.textContent) / 100 - z) < 0.03;
+        btn.className = active
+          ? 'zoom-btn px-2 py-1 rounded bg-[#0f2544] text-white'
+          : 'zoom-btn px-2 py-1 rounded text-slate-600 hover:bg-slate-100';
+      });
+    }
+
+    function printDocument() {
+      try { window.print(); }
+      catch { showToast('Gunakan butang Simpan PDF jika cetakan pelayar disekat.', 'warning'); }
+    }
+
+    async function savePdf() {
+      const d = window.__lastPdfData;
+      if (!d || !window.jspdf) {
+        showToast('Pustaka PDF belum tersedia. Sila semak sambungan internet.', 'error');
+        return;
+      }
+      const btn = document.getElementById('savePdfBtn');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menjana PDF...</span>';
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const dot = (x1, x2, y) => { doc.setDrawColor(0); doc.setLineWidth(0.32); doc.setLineDashPattern([0.7, 0.9], 0); doc.line(x1, y, x2, y); doc.setLineDashPattern([], 0); };
+        const single = (lbl, val, x, mx, y, lns, col) => {
+          doc.setFont('times', 'normal'); doc.setFontSize(10.5); doc.setTextColor(0);
+          let lw = 0, ly = y;
+          if (lns) { lns.forEach((l, i) => { const t = i===lns.length-1 ? l+' :' : l; doc.text(t, x, ly); lw = Math.max(lw, doc.getTextWidth(t)); if (i<lns.length-1) ly+=4.3; }); }
+          else { const t = lbl+' :'; doc.text(t, x, ly); lw = doc.getTextWidth(t); }
+          const vx = x + lw + 1.5, u = String(val||'').toUpperCase().trim();
+          if (u) {
+            doc.setFont('times', 'bold'); doc.setFontSize(10);
+            if (col) doc.setTextColor(col[0], col[1], col[2]); else doc.setTextColor(0);
+            const w = doc.splitTextToSize(u, Math.max(10, mx-vx));
+            w.forEach((ln, i) => { const wy = ly + i*5.2; doc.text(ln, vx, wy); dot(i===0 ? vx-0.5 : x, mx, wy+1); });
+            doc.setTextColor(0);
+            return ly + (w.length-1)*5.2 + 7.2;
+          }
+          dot(vx-0.5, mx, ly+1); return ly+7.2;
+        };
+        const multi = (lbl, val, x, mx, sy, minL=5) => {
+          const lh = 6.2, lt = lbl+' :';
+          doc.setFont('times', 'normal'); doc.setFontSize(10.5);
+          const lw = doc.getTextWidth(lt) + 1.5;
+          const u = String(val||'').toUpperCase().trim();
+          doc.setFont('times', 'bold'); doc.setFontSize(9.5);
+          const out = [];
+          if (u) {
+            let cur = '', first = true;
+            u.split(/\s+/).forEach((w) => {
+              const cand = cur ? cur+' '+w : w, lim = first ? Math.max(15, mx-(x+lw)) : (mx-x);
+              if (doc.getTextWidth(cand) <= lim || !cur) cur = cand;
+              else { out.push(cur); cur = w; first = false; }
+            });
+            if (cur) out.push(cur);
+          }
+          const n = Math.max(minL, out.length);
+          for (let i=0;i<n;i++) {
+            const yy = sy + i*lh; dot(x, mx, yy+1.1);
+            if (i===0) { doc.setFont('times','normal'); doc.setFontSize(10.5); doc.text(lt, x, yy); if (out[0]) { doc.setFont('times','bold'); doc.setFontSize(9.5); doc.text(out[0], x+lw, yy); } }
+            else if (out[i]) { doc.setFont('times','bold'); doc.setFontSize(9.5); doc.text(out[i], x, yy); }
+          }
+          return sy + n*lh + 2.5;
+        };
+
+        // Page 1
+        let y = 12;
+        if (d.rShow) {
+          const line = [d.rTitle, d.rSub, d.extra].filter(Boolean).join('  ·  ');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+          const w = doc.splitTextToSize(line, 178), bh = Math.max(7.5, w.length*4+3.5);
+          if (d.rDanger) { doc.setFillColor(254,242,242); doc.setDrawColor(185,28,28); doc.setLineWidth(0.55); doc.rect(12, y-3.5, 186, bh, 'FD'); doc.setTextColor(185,28,28); }
+          else { doc.setFillColor(250,250,250); doc.setDrawColor(0); doc.setLineWidth(0.4); doc.rect(12, y-3.5, 186, bh, 'FD'); doc.setTextColor(0); }
+          w.forEach((ln, i) => doc.text(ln, 105, y+1+i*4, { align: 'center' }));
+          doc.setTextColor(0); doc.setDrawColor(0);
+          y += bh + 4;
+        }
+        doc.setFont('times','normal'); doc.setFontSize(11.5); doc.text('(PPT 168)', 105, y, { align: 'center' }); y += 10;
+        const lx = 12, lmx = 99;
+        doc.setFontSize(13); doc.text('SALINAN SURAT KUASA', lx, y); doc.setLineWidth(0.35); doc.line(lx, y+0.9, lx+doc.getTextWidth('SALINAN SURAT KUASA'), y+0.9); y += 5.5;
+        doc.setFontSize(11); doc.text('PENJARA PULAU PINANG', lx, y); y += 9;
+        y = single('NOMBOR', d.nombor, lx, lmx, y);
+        y = single('Nama', d.nama, lx, lmx, y);
+        y = single('Nama Bapa', d.namaBapa, lx, lmx, y);
+        y = single('Mahkamah', d.mahkamah, lx, lmx, y);
+        y += 1.5; y = multi('Kesalahan', d.kesalahan, lx, lmx, y, 5);
+        y += 1.5; y = multi('Hukuman', d.hukuman, lx, lmx, y, 5);
+        y += 2; y = single('Tarikh Hukum', d.tarikhHukum, lx, lmx, y);
+        y = single('Tarikh Masuk', d.tarikhMasuk, lx, lmx, y);
+        y += 0.5; y = single('EPD', d.epd, lx, lmx, y, ['Tarikh Bebas', 'Sehabis Awal (EPD)'], d.status==='BEBAS' ? [185,28,28] : null);
+        y += 0.5; y = single('LPD', d.lpd, lx, lmx, y, ['Tarikh Bebas', 'Sehabis Lewat (LPD)']);
+        y += 0.5; y = single('Pindah Dari', d.pindahDari, lx, lmx, y);
+        const sc = (lx+lmx)/2; y = Math.min(Math.max(y+16, 224), 258);
+        doc.setFont('times','normal'); doc.setFontSize(10.5);
+        doc.text('b.p. Pengarah', sc, y, { align: 'center' });
+        doc.text('Penjara Pulau Pinang', sc, y+5, { align: 'center' });
+        single('TARIKH', d.tarikhCetak, lx, lmx, Math.min(y+16, 278));
+
+        // Page 2
+        doc.addPage('a4', 'portrait');
+        const mL = 13, cW = 184; let y2 = 12;
+        doc.setFont('helvetica','bold'); doc.setTextColor(0); doc.setFontSize(9.2); doc.setDrawColor(0); doc.setLineWidth(0.3);
+        doc.text('SMPP', mL, y2); doc.text(':', mL+18, y2); doc.text((d.nombor||'').toUpperCase(), mL+22, y2); doc.line(mL+21, y2+1, mL+cW, y2+1); y2 += 5.5;
+        doc.text('NAMA', mL, y2); doc.text(':', mL+18, y2); doc.text(`${(d.nama||'').toUpperCase()}${d.noKp?' ('+d.noKp+')':''}`, mL+22, y2); doc.line(mL+21, y2+1, mL+cW, y2+1); y2 += 4;
+
+        const mkBody = (rows) => rows.map((r) => {
+          const bg = r.dangerHl ? [254,242,242] : r.hl ? [242,242,242] : [255,255,255];
+          const fg = r.dangerHl ? [185,28,28] : [0,0,0];
+          return [
+            { content: r.sym||'', styles: { halign: 'center', fontStyle: 'bold', fillColor: bg, textColor: fg } },
+            { content: r.h, styles: { halign: 'center', fontStyle: r.bold?'bold':'normal', fillColor: bg, textColor: fg } },
+            { content: r.b, styles: { halign: 'center', fontStyle: r.bold?'bold':'normal', fillColor: bg, textColor: fg } },
+            { content: r.t, styles: { halign: 'center', fontStyle: r.bold?'bold':'normal', fillColor: bg, textColor: fg } },
+            { content: r.sub ? `${r.label}\n${r.sub}` : r.label, styles: { fontStyle: r.bold?'bold':'normal', fillColor: bg, textColor: fg } },
+          ];
+        });
+        const cOpt = {
+          theme: 'grid', pageBreak: 'avoid', rowPageBreak: 'avoid', margin: { left: mL, right: 210-(mL+cW) },
+          styles: { font: 'helvetica', fontSize: 8.1, cellPadding: 1.25, lineColor: [0,0,0], lineWidth: 0.25, textColor: [0,0,0], valign: 'middle' },
+          headStyles: { fillColor: [255,255,255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', lineColor: [0,0,0], lineWidth: 0.25 },
+          columnStyles: { 0:{cellWidth:9}, 1:{cellWidth:15}, 2:{cellWidth:15}, 3:{cellWidth:18}, 4:{cellWidth:cW-57} },
+        };
+        doc.autoTable({ ...cOpt, startY: y2, head: [['','Hari','Bln','Thn','SLIP PENGIRAAN HUKUMAN DAN REMITAN']], body: mkBody(d.slipRows) });
+        y2 = doc.lastAutoTable.finalY + 2.8;
+        doc.autoTable({ ...cOpt, startY: y2, head: [[{ content:'PENGIRAAN TARIKH LAYAK PAROL', colSpan:5, styles:{halign:'center',fontSize:8.5} }], ['','Hari','Bln','Thn','PENGIRAAN']], body: mkBody(d.parolRows) });
+        y2 = doc.lastAutoTable.finalY + 2.8;
+        doc.autoTable({ ...cOpt, startY: y2, head: [[{ content:'PENGIRAAN TARIKH LAYAK PBSL', colSpan:5, styles:{halign:'center',fontSize:8.5} }], ['','Hari','Bln','Thn','PENGIRAAN']], body: mkBody(d.pbslRows) });
+        y2 = doc.lastAutoTable.finalY + 2.8;
+        doc.autoTable({
+          theme: 'grid', pageBreak: 'avoid', rowPageBreak: 'avoid', startY: y2, margin: { left: mL, right: 210-(mL+cW) },
+          styles: { font:'helvetica', fontSize:8.1, cellPadding:1.25, lineColor:[0,0,0], lineWidth:0.25, textColor:[0,0,0], valign:'middle' },
+          headStyles: { fillColor:[255,255,255], textColor:[0,0,0], fontStyle:'bold', lineColor:[0,0,0], lineWidth:0.25 },
+          columnStyles: { 0:{cellWidth:cW*0.46}, 1:{cellWidth:cW*0.32}, 2:{cellWidth:cW*0.22} },
+          head: [[{ content:'SEMAKAN PENGIRAAN HUKUMAN DAN REMITAN SEMASA MASUK', colSpan:3, styles:{halign:'center',fontSize:8.4} }], [{ content:'PENGIRAAN DIBUAT OLEH :', styles:{halign:'left'} }, { content:'TANDATANGAN', styles:{halign:'center'} }, { content:'TARIKH', styles:{halign:'center'} }]],
+          body: [
+            [{ content:'Pegawai Dokumentasi', styles:{minCellHeight:8.2} }, '', ''],
+            [{ content:'DISEMAK OLEH :', colSpan:3, styles:{fillColor:[247,247,247],fontStyle:'bold'} }],
+            [{ content:'Pegawai Rekod', styles:{minCellHeight:8.2} }, '', ''],
+            [{ content:'Tim. Penguasa Penjara', styles:{minCellHeight:8.2} }, '', ''],
+            [{ content:'DISAHKAN OLEH :', colSpan:3, styles:{fillColor:[247,247,247],fontStyle:'bold'} }],
+            [{ content:'Peg. Yang Menjaga', styles:{minCellHeight:8.2} }, '', ''],
+          ],
+        });
+        y2 = doc.lastAutoTable.finalY + 2.8;
+        doc.autoTable({
+          theme: 'grid', pageBreak: 'avoid', rowPageBreak: 'avoid', startY: y2, margin: { left: mL, right: 210-(mL+cW) },
+          styles: { font:'helvetica', fontSize:8, cellPadding:1.25, lineColor:[0,0,0], lineWidth:0.25, textColor:[0,0,0], valign:'middle' },
+          headStyles: { fillColor:[255,255,255], textColor:[0,0,0], fontStyle:'bold', lineColor:[0,0,0], lineWidth:0.25 },
+          columnStyles: { 0:{cellWidth:cW*0.46}, 1:{cellWidth:cW*0.32}, 2:{cellWidth:cW*0.22} },
+          head: [[{ content:'SEMAKAN PENGIRAAN HUKUMAN DAN REMITAN MENGIKUT PERATURAN 25, PERATURAN-PERATURAN PENJARA 2000', colSpan:3, styles:{halign:'center',fontSize:7.9} }], [{ content:'DISEMAK OLEH :', styles:{halign:'left'} }, { content:'TANDATANGAN', styles:{halign:'center'} }, { content:'TARIKH', styles:{halign:'center'} }]],
+          body: [[{ content:'Peg. Yang Menjaga', styles:{minCellHeight:8.5} }, '', '']],
+        });
+        doc.setDrawColor(160); doc.setLineWidth(0.2); doc.line(mL, 286, mL+cW, 286);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7.2); doc.setTextColor(70);
+        doc.text('Penjara Pulau Pinang — Akta Penjara 1995 (Akta 537)', mL, 289);
+        if (d.extra) doc.text(`Catatan: ${d.extra}`, mL+cW, 289, { align: 'right' });
+
+        const fn = `Remitan_${(d.nama||'BANDUAN').toUpperCase().replace(/[^A-Z0-9]+/g,'_').slice(0,32)}_${(d.nombor||'PPP').toUpperCase().replace(/[^A-Z0-9]+/g,'_').slice(0,20)}.pdf`;
+        doc.save(fn);
+        showToast(`PDF berjaya dijana: ${fn}`, 'info');
+      } catch (e) {
+        showToast(e.message || 'Gagal menjana fail PDF.', 'error');
+      } finally {
+        btn.disabled = false; btn.innerHTML = oldHtml;
+      }
+    }
+
+    // OCR & Smart Regex Extractor (Mahkamah 131 Pin. 2/87)
+    const MONTH_MAP = {
+      jan:1, januari:1, january:1, feb:2, februari:2, february:2, mac:3, mar:3, march:3,
+      apr:4, april:4, mei:5, may:5, jun:6, june:6, jul:7, julai:7, july:7,
+      ogo:8, ogos:8, aug:8, august:8, sep:9, sept:9, september:9, okt:10, oktober:10, oct:10, october:10,
+      nov:11, november:11, dis:12, disember:12, dec:12, december:12
+    };
+    function parseMalayDate(str) {
+      if (!str) return '';
+      const s = str.replace(/[,()]/g, ' ').replace(/\s+/g, ' ').trim();
+      let m = s.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/);
+      if (m) return `${m[3]}-${pad2(+m[2])}-${pad2(+m[1])}`;
+      m = s.match(/\b(\d{1,2})[-\s]+(?:hari\s+bulan\s+)?([A-Za-z]+)[-\s]+(\d{4})\b/i);
+      if (m) {
+        const k = m[2].toLowerCase();
+        const mo = MONTH_MAP[k] || MONTH_MAP[k.slice(0,3)];
+        if (mo) return `${m[3]}-${pad2(mo)}-${pad2(+m[1])}`;
+      }
+      return '';
+    }
+    function parseWarrantText(raw) {
+      const text = String(raw || '').replace(/\r/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+      const res = {};
+      const namaM = text.match(/Banduan\s+([A-Z][A-Z\s'@/.-]{3,60}?)(?=\s+(?:No\.?\s*Kad|No\.?\s*KP|Kes\s*No|\(No\.))/i) || text.match(/bernama\s+([A-Z][A-Z\s'@/.-]{3,60}?)\s*\(\s*No\.?\s*Kad/i);
+      if (namaM) res.nama = namaM[1].replace(/\s+/g, ' ').trim().toUpperCase();
+      const icM = text.match(/(?:Kad\s*Pengenalan|No\.?\s*KP)[:.\s-]*([0-9]{6}[-\s]?[0-9]{2}[-\s]?[0-9]{4})/i) || text.match(/\b(\d{12})\b/);
+      if (icM) res.noKp = icM[1].replace(/[-\s]/g, '');
+      const kesM = text.match(/(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z0-9]{1,5}[-/][A-Z0-9]{2,8}[-/][0-9]{1,6}[-/][0-9]{1,2}[-/][0-9]{4})/i) || text.match(/\b([A-Z]{2,3}-[0-9A-Z]{2,6}-\d{1,5}-\d{1,2}\/\d{4})\b/i);
+      if (kesM) res.noKes = kesM[1].trim().toUpperCase();
+      const courtM = text.match(/(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:\s+[A-Z][A-Za-z\s]{1,35})?)/i);
+      if (courtM) res.mahkamah = courtM[1].replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI).*$/i, '').toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
+      const secM = text.match(/(Seksyen\s+[0-9]+[A-Za-z0-9()/\s.-]{0,20}?(?:Kanun\s+Keseksaan|Akta\s+Dadah\s+Berbahaya\s+1952|Akta\s+[A-Za-z\s]{3,40}?\d{4}))/i);
+      if (secM) res.kesalahan = secM[1].replace(/\s+/g, ' ').trim();
+      const dikM = text.match(/Tarikh\s+(?:Waran\s+)?Dikeluarkan[:.\s-]*([^\n]{6,45})/i) || text.match(/Bertarikh\s+pada\s+([^\n.]{6,45})/i) || text.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+\d{1,2}:\d{2}:\d{2}\b/);
+      if (dikM) res.tarikhMasuk = parseMalayDate(dikM[1]);
+      const tkM = text.match(/(DARI\s+TARIKH\s+(?:TANGKAP|DITUDUH)\s*[\(:\s]*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})\)?)/i);
+      const memM = text.match(/Tarikh\s+Mempenjarakan[:.\s]*([^\n]{6,35})/i);
+      if (tkM) { res.asasMulaHukuman = `Dari Tarikh ${/DITUDUH/i.test(tkM[1]) ? 'Dituduh' : 'Tangkap'} ${tkM[2]}`; res.tarikhMula = parseMalayDate(tkM[2]); }
+      else if (memM) { res.tarikhMula = parseMalayDate(memM[1]); }
+      const sabM = text.match(/Tarikh\s+Sabitan[:.\s-]*([^\n]{6,40})/i) || text.match(/Bahawasanya\s+pada\s+([^\n]{6,35}?)\s+banduan/i);
+      const sabDt = sabM ? parseMalayDate(sabM[1]) : '';
+      res.tarikhHukum = res.tarikhMula || sabDt || res.tarikhMasuk;
+      if (!res.tarikhMula && res.tarikhHukum) res.tarikhMula = res.tarikhHukum;
+      if (!res.tarikhMasuk) res.tarikhMasuk = sabDt || res.tarikhHukum;
+      const rmM = text.match(/(?:DENDA\s*RM|Banyaknya\s+Denda)[:.\s]*([0-9][0-9,]*\.?[0-9]{0,2})/i);
+      if (rmM && rmM[1] !== '0') res.dendaRM = rmM[1];
+      const defM = text.match(/GAGAL\s+BAYAR\s+(?:(\d+)\s*(?:\([A-Z]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?HARI)?/i);
+      if (defM) { res.dendaY = +(defM[1]||0); res.dendaM = +(defM[2]||0); res.dendaD = +(defM[3]||0); }
+      const noFine = text.replace(/DENDA\s+RM[\s\S]{0,60}?GAGAL\s+BAYAR[\s\S]{0,60}?PENJARA/gi, ' ');
+      const priM = noFine.match(/PENJARA\s+(?:(\d+)\s*(?:\([A-Z]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?HARI)?/i);
+      if (priM) { res.hukumanY = +(priM[1]||0); res.hukumanM = +(priM[2]||0); res.hukumanD = +(priM[3]||0); }
+      const pwM = text.match(/(\d+\s+TAHUN\s+PENGAWASAN(?:\s+AADK)?)/i);
+      if (pwM) res.catatanPengawasan = pwM[1].toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/Aadk/g, 'AADK');
+      return res;
+    }
+    function rotateCanvas(src, deg) {
+      if (deg === 0) return src;
+      const out = document.createElement('canvas');
+      out.width = (deg === 90 || deg === 270) ? src.height : src.width;
+      out.height = (deg === 90 || deg === 270) ? src.width : src.height;
+      const ctx = out.getContext('2d');
+      ctx.translate(out.width / 2, out.height / 2);
+      ctx.rotate((deg * Math.PI) / 180);
+      ctx.drawImage(src, -src.width / 2, -src.height / 2);
+      return out;
+    }
+    function scoreText(t) {
+      const u = (t || '').toUpperCase();
+      return ['MAHKAMAH','BANDUAN','WARAN','PENGENALAN','PENJARA','SEKSYEN','DENDA','BULAN','TAHUN','SABITAN'].reduce((a,k)=>a+(u.includes(k)?1:0),0);
+    }
+
+    async function handleScanFile(file) {
+      if (!file) return;
+      const progWrap = document.getElementById('ocrProgressWrap');
+      const statusTxt = document.getElementById('ocrStatusText');
+      const pctTxt = document.getElementById('ocrPctText');
+      const bar = document.getElementById('ocrBar');
+      const setProg = (m, p) => { statusTxt.textContent = m; pctTxt.textContent = p + '%'; bar.style.width = p + '%'; };
+      progWrap.classList.remove('hidden');
+      setProg('Memulakan imbasan...', 10);
+
+      try {
+        let rawText = '';
+        const rotOpt = document.getElementById('ocrRotation').value;
+        const angles = rotOpt === 'auto' ? [0, 90, 270] : [Number(rotOpt)];
+
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          let txt = '';
+          for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
+            const p = await pdf.getPage(i);
+            const tc = await p.getTextContent();
+            txt += tc.items.map((it) => it.str || '').join(' ') + '\n';
+          }
+          if (txt.replace(/\s+/g, '').length > 60 && scoreText(txt) >= 2) {
+            rawText = txt;
+            setProg('Teks digital PDF diekstrak.', 100);
+          } else {
+            const p = await pdf.getPage(1);
+            const vp = p.getViewport({ scale: 2 });
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            await p.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            let best = -1;
+            for (let i = 0; i < angles.length; i++) {
+              setProg(`OCR (eng+msa) putaran ${angles[i]}°...`, 30 + Math.round((i / angles.length) * 60));
+              const rc = rotateCanvas(canvas, angles[i]);
+              const r = await Tesseract.recognize(rc, 'eng+msa');
+              const sc = scoreText(r.data.text);
+              if (sc > best) { best = sc; rawText = r.data.text; }
+              if (sc >= 5) break;
+            }
+          }
+        } else {
+          const url = URL.createObjectURL(file);
+          const img = await new Promise((res, rej) => { const im = new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url; });
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+          canvas.getContext('2d').drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          let best = -1;
+          for (let i = 0; i < angles.length; i++) {
+            setProg(`OCR (eng+msa) putaran ${angles[i]}°...`, 30 + Math.round((i / angles.length) * 60));
+            const rc = rotateCanvas(canvas, angles[i]);
+            const r = await Tesseract.recognize(rc, 'eng+msa');
+            const sc = scoreText(r.data.text);
+            if (sc > best) { best = sc; rawText = r.data.text; }
+            if (sc >= 5) break;
+          }
+        }
+
+        document.getElementById('rawTextWrap').classList.remove('hidden');
+        document.getElementById('rawTextPre').textContent = rawText;
+        const parsed = parseWarrantText(rawText);
+        if (document.getElementById('chkAddAsAdditional').checked) {
+          additionalWarrants.push({
+            id: 'scan-' + Date.now(), noKes: parsed.noKes || '', mahkamah: parsed.mahkamah || document.getElementById('mahkamah').value,
+            kesalahan: parsed.kesalahan || '', tarikhMula: parsed.tarikhMula || parsed.tarikhHukum || document.getElementById('tarikhMula').value,
+            mode: 'consecutive', hukumanY: parsed.hukumanY || 0, hukumanM: parsed.hukumanM || 0, hukumanD: parsed.hukumanD || 0,
+            dendaRM: parsed.dendaRM || '', dendaY: parsed.dendaY || 0, dendaM: parsed.dendaM || 0, dendaD: parsed.dendaD || 0, kiraRemitanDenda: true
+          });
+          renderAdditionalWarrants();
+          updateAll();
+          showToast('Hasil imbasan ditambah sebagai waran tambahan.', 'info');
+        } else {
+          if (parsed.nama) document.getElementById('nama').value = parsed.nama;
+          if (parsed.noKp) document.getElementById('noKp').value = parsed.noKp;
+          if (parsed.noKes) document.getElementById('noKes').value = parsed.noKes;
+          if (parsed.mahkamah) document.getElementById('mahkamah').value = parsed.mahkamah;
+          if (parsed.kesalahan) document.getElementById('kesalahan').value = parsed.kesalahan;
+          if (parsed.tarikhHukum) document.getElementById('tarikhHukum').value = parsed.tarikhHukum;
+          if (parsed.tarikhMasuk || parsed.tarikhHukum) document.getElementById('tarikhMasuk').value = parsed.tarikhMasuk || parsed.tarikhHukum;
+          if (parsed.tarikhMula) document.getElementById('tarikhMula').value = parsed.tarikhMula;
+          if (parsed.asasMulaHukuman) document.getElementById('asasMulaHukuman').value = parsed.asasMulaHukuman;
+          if (parsed.catatanPengawasan) document.getElementById('catatanPengawasan').value = parsed.catatanPengawasan;
+          if (parsed.hukumanY !== undefined) document.getElementById('hukumanY').value = parsed.hukumanY;
+          if (parsed.hukumanM !== undefined) document.getElementById('hukumanM').value = parsed.hukumanM;
+          if (parsed.hukumanD !== undefined) document.getElementById('hukumanD').value = parsed.hukumanD;
+          if (parsed.dendaRM !== undefined) document.getElementById('dendaRM').value = parsed.dendaRM;
+          if (parsed.dendaY !== undefined) document.getElementById('dendaY').value = parsed.dendaY;
+          if (parsed.dendaM !== undefined) document.getElementById('dendaM').value = parsed.dendaM;
+          if (parsed.dendaD !== undefined) document.getElementById('dendaD').value = parsed.dendaD;
+          updateAll();
+          showToast('Data waran berjaya diekstrak ke borang utama.', 'info');
+        }
+        setProg('Imbasan selesai.', 100);
+      } catch (err) {
+        showToast(err.message || 'Gagal mengimbas fail waran.', 'error');
+        setProg('Ralat semasa imbasan.', 0);
+      }
+    }
+
+    document.getElementById('warrantFileInput').addEventListener('change', (e) => {
+      handleScanFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', (e) => e.preventDefault());
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      handleScanFile(e.dataTransfer.files[0]);
+    });
+
+    // Boot
+    renderPresetButtons();
+    loadPreset('denda');
+  </script>
+</body>
+</html>

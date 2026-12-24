@@ -1,0 +1,6 @@
+{
+  "name": "Penjana Remitan & Surat Kuasa — Penjara Pulau Pinang",
+  "description": "Sistem pengiraan remitan, parol, PBSL, imbasan waran PDF/OCR dan cetakan rasmi A4 2 muka surat (PPT 168 & Slip Pengiraan Hukuman) untuk Penjara Pulau Pinang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
