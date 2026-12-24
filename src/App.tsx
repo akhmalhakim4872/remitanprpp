@@ -1,3 +1,4 @@
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -8,15 +9,44 @@ import {
   Info,
   Printer,
   RotateCcw,
+  Save,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { ControlPanel } from './components/ControlPanel';
 import { OfficialDocumentPreview } from './components/OfficialDocumentPreview';
+import { ProjectRecordsCard } from './components/ProjectRecordsCard';
+import {
+  auth,
+  deleteRemitanRecord,
+  listSavedRemitanRecords,
+  sanitizeFormForFirestore,
+  saveRemitanRecord,
+  signInWithGoogle,
+  signOutUser,
+  type SavedRemitanRecord,
+} from './firebase';
 import type { FormState } from './types';
 import { exportOfficialPdf } from './utils/pdfExporter';
 import { createEmptyState, PRESETS } from './utils/presets';
 import { calculateRemitan, formatDateSlash } from './utils/remitanCalc';
+
+const DRAFT_STORAGE_KEY = 'ppp_remitan_draft_v1';
+
+function loadInitialFormState(): FormState {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<FormState>;
+      if (parsed && typeof parsed === 'object') {
+        return sanitizeFormForFirestore({ ...createEmptyState(), ...parsed });
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return PRESETS[0].data();
+}
 
 interface ToastItem {
   id: number;
@@ -25,12 +55,20 @@ interface ToastItem {
 }
 
 export default function App() {
-  // Start populated with Waran Denda preset so preview immediately displays realistic official A4 output
-  const [formState, setFormState] = useState<FormState>(() => PRESETS[0].data());
+  // Restore auto-saved draft if available, otherwise start with Waran Denda preset
+  const [formState, setFormState] = useState<FormState>(loadInitialFormState);
   const [zoom, setZoom] = useState<number>(0.78);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
+
+  // Firebase Auth & Firestore project records state
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [savedRecords, setSavedRecords] = useState<SavedRemitanRecord[]>([]);
+  const [isLoadingRecords, setIsLoadingRecords] = useState(false);
+  const [isSavingRecord, setIsSavingRecord] = useState(false);
+  const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
 
   const calc = useMemo(() => calculateRemitan(formState), [formState]);
 
@@ -60,15 +98,172 @@ export default function App() {
     return () => window.removeEventListener('resize', syncZoom);
   }, []);
 
+  // Auto-save working draft locally (debounced) so unsaved edits survive refresh
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formState));
+      } catch {
+        // Ignore quota errors
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [formState]);
+
+  // Subscribe to Firebase Auth state and load user's saved records when authenticated
+  const refreshRecordsForUser = useCallback(
+    async (uid: string) => {
+      setIsLoadingRecords(true);
+      try {
+        const list = await listSavedRemitanRecords(uid);
+        setSavedRecords(list);
+      } catch {
+        showToast('Gagal memuatkan rekod awan. Sila cuba sebentar lagi.', 'error');
+      } finally {
+        setIsLoadingRecords(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+      if (nextUser) {
+        void refreshRecordsForUser(nextUser.uid);
+      } else {
+        setSavedRecords([]);
+        setActiveRecordId(null);
+      }
+    });
+    return unsub;
+  }, [refreshRecordsForUser]);
+
+  const handleSignIn = async () => {
+    try {
+      const cred = await signInWithGoogle();
+      showToast(`Log masuk berjaya: ${cred.user.email || 'Pengguna'}`, 'success');
+      return cred.user;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Log masuk dibatalkan atau gagal.';
+      showToast(msg, 'error');
+      return null;
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOutUser();
+      setActiveRecordId(null);
+      showToast('Anda telah log keluar.', 'info');
+    } catch {
+      showToast('Gagal log keluar.', 'error');
+    }
+  };
+
+  const handleSaveRecord = async (asNew = false) => {
+    let targetUser = user;
+    if (!targetUser) {
+      targetUser = await handleSignIn();
+      if (!targetUser) return;
+    }
+    setIsSavingRecord(true);
+    try {
+      const targetId = asNew ? null : activeRecordId;
+      const result = await saveRemitanRecord(targetUser.uid, targetId, formState, calc);
+      setActiveRecordId(result.id);
+      await refreshRecordsForUser(targetUser.uid);
+      showToast(
+        result.mode === 'updated'
+          ? `Rekod "${formState.nama}" berjaya dikemas kini di awan.`
+          : `Rekod "${formState.nama}" berjaya disimpan ke awan.`,
+        'success'
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Gagal menyimpan rekod ke awan.';
+      showToast(msg, 'error');
+    } finally {
+      setIsSavingRecord(false);
+    }
+  };
+
+  const handleLoadRecord = (rec: SavedRemitanRecord) => {
+    setFormState(sanitizeFormForFirestore({ ...createEmptyState(), ...rec.form }));
+    setActiveRecordId(rec.id);
+    showToast(`Rekod "${rec.nama}" dimuatkan.`, 'success');
+  };
+
+  const handleDeleteRecord = async (recordId: string) => {
+    if (!user) return;
+    try {
+      await deleteRemitanRecord(recordId);
+      if (activeRecordId === recordId) setActiveRecordId(null);
+      await refreshRecordsForUser(user.uid);
+      showToast('Rekod berjaya dipadam daripada awan.', 'info');
+    } catch {
+      showToast('Gagal memadam rekod.', 'error');
+    }
+  };
+
+  const handleExportJson = () => {
+    const payload = {
+      app: 'Penjara Pulau Pinang — Sistem Pengiraan Remitan',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      formState,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (formState.nama || 'BANDUAN')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .slice(0, 28);
+    a.href = url;
+    a.download = `DataProjek_${safeName}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`Fail data projek DataProjek_${safeName}.json dimuat turun.`, 'success');
+  };
+
+  const handleImportJson = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { formState?: Partial<FormState> } | Partial<FormState>;
+      const rawForm =
+        parsed && typeof parsed === 'object' && 'formState' in parsed && parsed.formState
+          ? parsed.formState
+          : (parsed as Partial<FormState>);
+      if (!rawForm || typeof rawForm !== 'object') {
+        throw new Error('Format fail JSON tidak sah.');
+      }
+      setFormState(sanitizeFormForFirestore({ ...createEmptyState(), ...rawForm }));
+      setActiveRecordId(null);
+      showToast(`Data projek dari "${file.name}" berjaya dimuatkan.`, 'success');
+    } catch {
+      showToast('Gagal membaca fail JSON. Pastikan format fail sah.', 'error');
+    }
+  };
+
   const handleLoadPreset = (presetId: string) => {
     const found = PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     setFormState(found.data());
+    setActiveRecordId(null);
     showToast(`Preset "${found.label}" dimuatkan.`, 'success');
   };
 
   const handleReset = () => {
     setFormState(createEmptyState());
+    setActiveRecordId(null);
     showToast('Semua medan borang telah dikosongkan.', 'info');
   };
 
@@ -154,6 +349,19 @@ export default function App() {
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
+            disabled={isSavingRecord}
+            onClick={() => void handleSaveRecord(false)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/50 bg-emerald-700 px-3 py-1.5 text-[12px] font-bold text-white transition-colors hover:bg-emerald-600 disabled:opacity-60 whitespace-nowrap shrink-0"
+            title="Simpan rekod projek semasa ke awan (Firebase)"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {isSavingRecord ? 'Menyimpan...' : 'Simpan Data'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleReset}
             className="inline-flex items-center gap-1.5 rounded-md border border-white/25 bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap shrink-0"
           >
@@ -202,6 +410,27 @@ export default function App() {
           onChange={setFormState}
           onLoadPreset={handleLoadPreset}
           onToast={showToast}
+          projectSlot={
+            <ProjectRecordsCard
+              user={user}
+              authReady={authReady}
+              records={savedRecords}
+              isLoadingRecords={isLoadingRecords}
+              isSaving={isSavingRecord}
+              activeRecordId={activeRecordId}
+              currentState={formState}
+              onSignIn={() => void handleSignIn()}
+              onSignOut={() => void handleSignOut()}
+              onSaveCurrent={(asNew) => void handleSaveRecord(asNew)}
+              onRefreshRecords={() => {
+                if (user) void refreshRecordsForUser(user.uid);
+              }}
+              onLoadRecord={handleLoadRecord}
+              onDeleteRecord={(id) => void handleDeleteRecord(id)}
+              onExportJson={handleExportJson}
+              onImportJson={(f) => void handleImportJson(f)}
+            />
+          }
         />
 
         {/* RIGHT PANEL: Real-time Status Banner + Live 2-Page A4 Preview */}

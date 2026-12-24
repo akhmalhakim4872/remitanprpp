@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "RemitanRecord": {
+      "title": "RemitanRecord",
+      "description": "Saved remitan calculation and warrant summary record for an inmate.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the officer who saved this record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nombor": {
+          "type": "string",
+          "description": "Inmate SMPP or registration number.",
+          "maxLength": 80
+        },
+        "nama": {
+          "type": "string",
+          "description": "Full name of the inmate.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "noKes": {
+          "type": "string",
+          "description": "Primary warrant case number.",
+          "maxLength": 200
+        },
+        "tarikhHukum": {
+          "type": "string",
+          "description": "Sentence date in YYYY-MM-DD format.",
+          "maxLength": 20
+        },
+        "tarikhMasuk": {
+          "type": "string",
+          "description": "Admission / warrant issue date in YYYY-MM-DD format.",
+          "maxLength": 20
+        },
+        "statusKind": {
+          "type": "string",
+          "description": "Computed custody release status.",
+          "enum": ["BEBAS", "CUKUP_TEMPOH", "DALAM_TEMPOH"]
+        },
+        "epdStr": {
+          "type": "string",
+          "description": "Formatted Earliest Possible Release Date (DD/MM/YYYY).",
+          "maxLength": 20
+        },
+        "lpdStr": {
+          "type": "string",
+          "description": "Formatted Latest Possible Release Date (DD/MM/YYYY).",
+          "maxLength": 20
+        },
+        "form": {
+          "type": "object",
+          "description": "Native structured map containing all FormState fields and bounded additionalWarrants list."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "nombor",
+        "nama",
+        "noKes",
+        "tarikhHukum",
+        "tarikhMasuk",
+        "statusKind",
+        "epdStr",
+        "lpdStr",
+        "form",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/remitanRecords/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/RemitanRecord"
+      },
+      "description": "Saved remitan and warrant calculation records belonging to the authenticated officer."
+    }
+  }
+}

@@ -186,6 +186,10 @@
       </div>
     </div>
     <div class="flex items-center gap-2 shrink-0">
+      <button type="button" onclick="saveLocalRecord()" class="px-3 py-1.5 rounded-md border border-emerald-400/50 bg-emerald-700 hover:bg-emerald-600 text-white text-[12px] font-bold whitespace-nowrap inline-flex items-center gap-1.5">
+        <i class="fa-solid fa-floppy-disk"></i>
+        <span>Simpan Data</span>
+      </button>
       <button type="button" onclick="resetForm()" class="px-3 py-1.5 rounded-md border border-white/25 bg-white/10 hover:bg-white/20 text-[12px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5">
         <i class="fa-solid fa-rotate-left"></i>
         <span>Reset</span>
@@ -205,6 +209,32 @@
   <main class="print-root flex flex-1 min-h-0 flex-col lg:flex-row">
     <!-- PANEL KIRI -->
     <aside class="no-print panel-scroll w-full lg:w-[465px] xl:w-[500px] shrink-0 overflow-y-auto bg-[#eef2f6] lg:border-r lg:border-slate-300/80 p-4 flex flex-col gap-3.5">
+      <!-- 0. Simpanan Data Projek -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
+          <div>
+            <h2 class="text-[13.5px] font-bold text-[#0f2544]"><i class="fa-solid fa-database mr-1.5"></i>Simpanan Data Projek</h2>
+            <p class="text-[11.5px] text-slate-500 mt-0.5">Auto-simpan tempatan &amp; sandaran fail JSON.</p>
+          </div>
+          <button type="button" onclick="saveLocalRecord()" class="px-2.5 py-1 rounded-md bg-[#0f2544] hover:bg-[#17345e] text-white text-[11.5px] font-bold shrink-0">
+            <i class="fa-solid fa-floppy-disk mr-1 text-[#d9b44a]"></i>Simpan Rekod
+          </button>
+        </div>
+        <div id="savedRecordsList" class="space-y-1.5 max-h-36 overflow-y-auto mb-2.5"></div>
+        <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+          <span class="text-[11px] font-medium text-slate-500">Sandaran fail (.json):</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="exportProjectJson()" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">
+              <i class="fa-solid fa-download mr-1"></i>Eksport
+            </button>
+            <button type="button" onclick="document.getElementById('importJsonInput').click()" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">
+              <i class="fa-solid fa-upload mr-1"></i>Import
+            </button>
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="importProjectJson(this.files[0]); this.value='';" />
+          </div>
+        </div>
+      </section>
+
       <!-- 1. Preset Pantas -->
       <section class="bg-white border border-slate-200 rounded-lg p-4">
         <h2 class="text-[13.5px] font-bold text-[#0f2544]">Preset Ujian Pantas</h2>
@@ -844,9 +874,26 @@
       `).join('');
     }
 
+    const FORM_IDS = ['nombor','nama','namaBapa','noKp','noKes','mahkamah','kesalahan','tarikhHukum','tarikhMasuk','tarikhMula','tarikhCetak','pindahDari','asasMulaHukuman','catatanPengawasan','hukumanY','hukumanM','hukumanD','dendaRM','dendaY','dendaM','dendaD','pelucutanY','pelucutanM','pelucutanD','pelucutanKes','tarikhSemakan','noteMode','catatanTambahan'];
+    const HTML_DRAFT_KEY = 'ppp_remitan_html_draft_v1';
+    const HTML_RECORDS_KEY = 'ppp_remitan_html_records_v1';
+
+    function collectFormData() {
+      const d = {};
+      FORM_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        d[id] = el ? el.value : '';
+      });
+      ['hukumanY','hukumanM','hukumanD','dendaY','dendaM','dendaD','pelucutanY','pelucutanM','pelucutanD'].forEach((k) => {
+        d[k] = cleanNum(d[k]);
+      });
+      d.kiraRemitanDenda = document.getElementById('kiraRemitanDenda').checked;
+      d.additionalWarrants = JSON.parse(JSON.stringify(additionalWarrants || []));
+      return d;
+    }
+
     function applyFormData(d) {
-      const ids = ['nombor','nama','namaBapa','noKp','noKes','mahkamah','kesalahan','tarikhHukum','tarikhMasuk','tarikhMula','tarikhCetak','pindahDari','asasMulaHukuman','catatanPengawasan','hukumanY','hukumanM','hukumanD','dendaRM','dendaY','dendaM','dendaD','pelucutanY','pelucutanM','pelucutanD','pelucutanKes','tarikhSemakan','noteMode','catatanTambahan'];
-      ids.forEach((id) => {
+      FORM_IDS.forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = d[id] ?? '';
       });
@@ -854,6 +901,103 @@
       additionalWarrants = JSON.parse(JSON.stringify(d.additionalWarrants || []));
       renderAdditionalWarrants();
       updateAll();
+    }
+
+    function getSavedLocalRecords() {
+      try {
+        const raw = localStorage.getItem(HTML_RECORDS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch { return []; }
+    }
+
+    function renderSavedRecords() {
+      const container = document.getElementById('savedRecordsList');
+      if (!container) return;
+      const list = getSavedLocalRecords();
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded border border-dashed border-slate-200 py-2.5 text-center text-[11px] text-slate-500">Belum ada rekod disimpan. Klik Simpan Data / Simpan Rekod.</div>`;
+        return;
+      }
+      container.innerHTML = list.map((r) => `
+        <div class="flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-[11.5px]">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-[#0f2544] truncate">${esc(r.nama || 'TANPA NAMA')}</div>
+            <div class="text-[10.5px] text-slate-500 truncate">${esc(r.nombor || 'Tiada SMPP')} · ${esc(r.noKes || 'Tiada No. Kes')}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="loadLocalRecord('${esc(r.id)}')" class="px-2 py-1 rounded border border-[#0f2544]/25 bg-white hover:bg-[#0f2544] hover:text-white text-[11px] font-semibold text-[#0f2544]">Muat</button>
+            <button type="button" onclick="deleteLocalRecord('${esc(r.id)}')" class="p-1 rounded border border-red-200 text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash text-[11px]"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveLocalRecord() {
+      const data = collectFormData();
+      if (!String(data.nama || '').trim()) {
+        showToast('Sila isi medan NAMA sebelum menyimpan rekod.', 'error');
+        return;
+      }
+      const list = getSavedLocalRecords();
+      const rec = {
+        id: 'loc-' + Date.now(),
+        nama: String(data.nama).trim(),
+        nombor: String(data.nombor || '').trim(),
+        noKes: String(data.noKes || '').trim(),
+        savedAt: new Date().toISOString(),
+        data
+      };
+      const next = [rec, ...list].slice(0, 50);
+      try {
+        localStorage.setItem(HTML_RECORDS_KEY, JSON.stringify(next));
+        renderSavedRecords();
+        showToast(`Rekod "${rec.nama}" berjaya disimpan.`, 'info');
+      } catch {
+        showToast('Ruang simpanan pelayar penuh.', 'error');
+      }
+    }
+
+    function loadLocalRecord(id) {
+      const found = getSavedLocalRecords().find((r) => r.id === id);
+      if (!found) return;
+      applyFormData(found.data);
+      showToast(`Rekod "${found.nama}" dimuatkan.`, 'info');
+    }
+
+    function deleteLocalRecord(id) {
+      const next = getSavedLocalRecords().filter((r) => r.id !== id);
+      localStorage.setItem(HTML_RECORDS_KEY, JSON.stringify(next));
+      renderSavedRecords();
+      showToast('Rekod dipadam.', 'info');
+    }
+
+    function exportProjectJson() {
+      const data = collectFormData();
+      const payload = { app: 'Penjara Pulau Pinang — Sistem Pengiraan Remitan', version: 1, exportedAt: new Date().toISOString(), formState: data };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safe = (data.nama || 'BANDUAN').toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 28);
+      a.href = url;
+      a.download = `DataProjek_${safe}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Fail DataProjek_${safe}.json dimuat turun.`, 'info');
+    }
+
+    function importProjectJson(file) {
+      if (!file) return;
+      file.text().then((txt) => {
+        const parsed = JSON.parse(txt);
+        const raw = (parsed && parsed.formState) ? parsed.formState : parsed;
+        if (!raw || typeof raw !== 'object') throw new Error('Invalid');
+        applyFormData(raw);
+        showToast(`Data projek dari "${file.name}" dimuatkan.`, 'info');
+      }).catch(() => {
+        showToast('Gagal membaca fail JSON.', 'error');
+      });
     }
 
     function loadPreset(id) {
@@ -1593,9 +1737,22 @@
       handleScanFile(e.dataTransfer.files[0]);
     });
 
-    // Boot
+    // Boot & restore local auto-draft if present
     renderPresetButtons();
-    loadPreset('denda');
+    renderSavedRecords();
+    (() => {
+      try {
+        const rawDraft = localStorage.getItem(HTML_DRAFT_KEY);
+        if (rawDraft) {
+          applyFormData(JSON.parse(rawDraft));
+          return;
+        }
+      } catch {}
+      loadPreset('denda');
+    })();
+    window.addEventListener('beforeunload', () => {
+      try { localStorage.setItem(HTML_DRAFT_KEY, JSON.stringify(collectFormData())); } catch {}
+    });
   </script>
 </body>
 </html>
