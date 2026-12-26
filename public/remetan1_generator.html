@@ -1436,11 +1436,6 @@
     function parseWarrantText(raw) {
       const text = String(raw || '').replace(/\r/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
       const res = {};
-      const epdM = text.match(/\b(e[A-Z]{2}\s*\d{6,12})\b/i);
-      if (epdM) {
-        const c = epdM[1].replace(/\s+/g, '');
-        res.nombor = c.charAt(0).toLowerCase() + c.slice(1).toUpperCase();
-      }
       const namaM =
         text.match(/Banduan\s+([A-Z][A-Z\s'@/.-]{2,65}?)(?=\s*(?:\(?\s*No\.?\s*(?:Kad|KP|K\/P)|Kes\s*No|dalam\s+Kes|\n|$))/i) ||
         text.match(/bernama\s+([A-Z][A-Z\s'@/.-]{2,65}?)(?=\s*(?:\(?\s*No\.?\s*(?:Kad|KP|K\/P)|Kes\s*No|dalam\s+Kes|\n|$))/i) ||
@@ -1455,15 +1450,16 @@
       if (icM) res.noKp = icM[1].replace(/[-\s]/g, '');
       const kesM =
         text.match(/(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z]{1,4}\s*[-/]\s*[0-9A-Z]{2,8}\s*[-/]\s*[0-9]{1,6}\s*[-/]\s*[0-9]{1,2}\s*\/\s*[0-9]{4})/i) ||
-        text.match(/\b([A-Z]{2,4}\s*-\s*[0-9A-Z]{2,6}\s*-\s*\d{1,6}\s*-\s*\d{1,2}\s*\/\s*\d{4})\b/i);
+        text.match(/\b([A-Z]{2,4}\s*-\s*[0-9A-Z]{2,6}\s*-\s*\d{1,6}\s*-\s*\d{1,2}\s*\/\s*\d{4})/i);
       if (kesM) res.noKes = kesM[1].replace(/\s+/g, '').toUpperCase();
       const courtM =
-        text.match(/(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:[ \t]+(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{1,40})?)/i) ||
-        text.match(/(?:Majistret|Hakim)\s*\n\s*(Mahkamah\s+(?:Majistret|Sesyen|Tinggi)\s*\n?\s*[A-Za-z ]{3,35})/i);
+        text.match(/DALAM[ \t]+(MAHKAMAH[ \t]+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:[ \t]+(?:MALAYA[ \t]+)?(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{1,45})?)/i) ||
+        text.match(/(?:Majistret|Hakim)[ \t]*\n[ \t]*(Mahkamah[ \t]+(?:Majistret|Sesyen|Tinggi)[ \t]*(?:\n[ \t]*|[ \t]+)(?:Di[ \t]+)?[A-Za-z][A-Za-z \t]{2,35})/i) ||
+        text.match(/(?<!METERAI\s)(MAHKAMAH[ \t]+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)[ \t]+(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{2,45})/i) ||
+        text.match(/(?<!METERAI\s)(MAHKAMAH[ \t]+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA))/i);
       if (courtM) {
         res.mahkamah = courtM[1]
-          .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI).*$/i, '')
-          .replace(/\b(Majistret|Sesyen|Tinggi)\s+Di\s+/i, '$1 ')
+          .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI|PULAU PINANG\s+WARAN).*$/i, '')
           .replace(/\s+/g, ' ')
           .toLowerCase()
           .replace(/\b[a-z]/g, (c) => c.toUpperCase())
@@ -1655,7 +1651,7 @@
           updateAll();
           showToast('Hasil imbasan ditambah sebagai waran tambahan.', 'info');
         } else {
-          document.getElementById('nombor').value = parsed.nombor ?? '';
+          document.getElementById('nombor').value = '';
           document.getElementById('nama').value = parsed.nama ?? '';
           document.getElementById('namaBapa').value = parsed.namaBapa ?? '';
           document.getElementById('noKp').value = parsed.noKp ?? '';

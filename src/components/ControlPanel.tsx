@@ -101,7 +101,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       const parsed = parseWarrantText(rawText);
 
       const foundFields: string[] = [];
-      if (parsed.nombor) foundFields.push('No. Waran');
       if (parsed.nama) foundFields.push('Nama');
       if (parsed.noKp) foundFields.push('No. KP');
       if (parsed.noKes) foundFields.push('No. Kes');
@@ -150,7 +149,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         onChange({
           ...state,
-          nombor: parsed.nombor ?? '',
+          nombor: '',
           nama: parsed.nama ?? '',
           namaBapa: parsed.namaBapa ?? '',
           noKp: parsed.noKp ?? '',

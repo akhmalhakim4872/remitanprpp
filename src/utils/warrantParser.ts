@@ -113,12 +113,8 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
 
   const result: ParsedWarrantData = { rawText: text };
 
-  // 0. No. Waran ePD (cth: ePD11472127)
-  const epdCodeMatch = text.match(/\b(e[A-Z]{2}\s*\d{6,12})\b/i);
-  if (epdCodeMatch) {
-    const rawCode = epdCodeMatch[1].replace(/\s+/g, '');
-    result.nombor = rawCode.charAt(0).toLowerCase() + rawCode.slice(1).toUpperCase();
-  }
+  // 0. No. Waran (ePD...) tidak dimasukkan ke medan NOMBOR/SMPP — biarkan NOMBOR kosong
+  // (No. Kes seperti PD-83D-1573-08/2026 diekstrak ke medan noKes)
 
   // 1. Nama Banduan & Nama Bapa
   const namaMatch =
@@ -160,24 +156,29 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
       /(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z]{1,4}\s*[-/]\s*[0-9A-Z]{2,8}\s*[-/]\s*[0-9]{1,6}\s*[-/]\s*[0-9]{1,2}\s*\/\s*[0-9]{4})/i
     ) ||
     text.match(
-      /\b([A-Z]{2,4}\s*-\s*[0-9A-Z]{2,6}\s*-\s*\d{1,6}\s*-\s*\d{1,2}\s*\/\s*\d{4})\b/i
+      /\b([A-Z]{2,4}\s*-\s*[0-9A-Z]{2,6}\s*-\s*\d{1,6}\s*-\s*\d{1,2}\s*\/\s*\d{4})/i
     );
   if (kesMatch) {
     result.noKes = kesMatch[1].replace(/\s+/g, '').toUpperCase();
   }
 
-  // 4. Jenis & Lokasi Mahkamah
+  // 4. Jenis & Lokasi Mahkamah (utamakan "DALAM MAHKAMAH ..." penuh ikut atas waran, elak terpotong pada cop meterai)
   const courtMatch =
     text.match(
-      /(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:[ \t]+(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{1,40})?)/i
+      /DALAM[ \t]+(MAHKAMAH[ \t]+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:[ \t]+(?:MALAYA[ \t]+)?(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{1,45})?)/i
     ) ||
     text.match(
-      /(?:Majistret|Hakim)\s*\n\s*(Mahkamah\s+(?:Majistret|Sesyen|Tinggi)\s*\n?\s*[A-Za-z ]{3,35})/i
+      /(?:Majistret|Hakim)[ \t]*\n[ \t]*(Mahkamah[ \t]+(?:Majistret|Sesyen|Tinggi)[ \t]*(?:\n[ \t]*|[ \t]+)(?:Di[ \t]+)?[A-Za-z][A-Za-z \t]{2,35})/i
+    ) ||
+    text.match(
+      /(?<!METERAI\s)(MAHKAMAH[ \t]+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)[ \t]+(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{2,45})/i
+    ) ||
+    text.match(
+      /(?<!METERAI\s)(MAHKAMAH[ \t]+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA))/i
     );
   if (courtMatch) {
     let court = courtMatch[1]
-      .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI).*$/i, '')
-      .replace(/\b(Majistret|Sesyen|Tinggi)\s+Di\s+/i, '$1 ')
+      .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI|PULAU PINANG\s+WARAN).*$/i, '')
       .replace(/\s+/g, ' ')
       .trim();
     court = court
