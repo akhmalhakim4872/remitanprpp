@@ -101,6 +101,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       const parsed = parseWarrantText(rawText);
 
       const foundFields: string[] = [];
+      if (parsed.nombor) foundFields.push('No. Waran');
       if (parsed.nama) foundFields.push('Nama');
       if (parsed.noKp) foundFields.push('No. KP');
       if (parsed.noKes) foundFields.push('No. Kes');
@@ -141,27 +142,33 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       } else {
         onChange({
           ...state,
-          nama: parsed.nama || state.nama,
-          namaBapa: parsed.namaBapa || state.namaBapa,
-          noKp: parsed.noKp || state.noKp,
-          noKes: parsed.noKes || state.noKes,
-          mahkamah: parsed.mahkamah || state.mahkamah,
-          kesalahan: parsed.kesalahan || state.kesalahan,
+          nombor: parsed.nombor ?? '',
+          nama: parsed.nama ?? '',
+          namaBapa: parsed.namaBapa ?? '',
+          noKp: parsed.noKp ?? '',
+          noKes: parsed.noKes ?? '',
+          mahkamah: parsed.mahkamah ?? '',
+          kesalahan: parsed.kesalahan ?? '',
           tarikhHukum: parsed.tarikhHukum || state.tarikhHukum,
-          tarikhMula: parsed.tarikhMula || state.tarikhMula,
-          asasMulaHukuman: parsed.asasMulaHukuman || state.asasMulaHukuman,
+          tarikhMula: parsed.tarikhMula || parsed.tarikhHukum || state.tarikhMula,
+          asasMulaHukuman: parsed.asasMulaHukuman ?? '',
           tarikhMasuk: parsed.tarikhMasuk || parsed.tarikhHukum || state.tarikhMasuk,
-          hukumanY:
-            parsed.hukumanY !== undefined ? parsed.hukumanY : state.hukumanY,
-          hukumanM:
-            parsed.hukumanM !== undefined ? parsed.hukumanM : state.hukumanM,
-          hukumanD:
-            parsed.hukumanD !== undefined ? parsed.hukumanD : state.hukumanD,
-          dendaRM: parsed.dendaRM !== undefined ? parsed.dendaRM : state.dendaRM,
-          dendaY: parsed.dendaY !== undefined ? parsed.dendaY : state.dendaY,
-          dendaM: parsed.dendaM !== undefined ? parsed.dendaM : state.dendaM,
-          dendaD: parsed.dendaD !== undefined ? parsed.dendaD : state.dendaD,
-          catatanPengawasan: parsed.catatanPengawasan || state.catatanPengawasan,
+          pindahDari: '',
+          hukumanY: parsed.hukumanY ?? 0,
+          hukumanM: parsed.hukumanM ?? 0,
+          hukumanD: parsed.hukumanD ?? 0,
+          dendaRM: parsed.dendaRM ?? '',
+          dendaY: parsed.dendaY ?? 0,
+          dendaM: parsed.dendaM ?? 0,
+          dendaD: parsed.dendaD ?? 0,
+          kiraRemitanDenda: true,
+          catatanPengawasan: parsed.catatanPengawasan ?? '',
+          additionalWarrants: [],
+          pelucutanY: 0,
+          pelucutanM: 0,
+          pelucutanD: 0,
+          pelucutanKes: '',
+          catatanTambahan: '',
         });
         onToast(
           foundFields.length > 0

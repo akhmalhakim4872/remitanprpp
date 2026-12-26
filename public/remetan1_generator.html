@@ -1428,39 +1428,82 @@
       }
       return '';
     }
+    function isoToDotDate(iso, fallbackRaw) {
+      if (!iso) return String(fallbackRaw || '').trim();
+      const parts = iso.split('-');
+      return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : String(fallbackRaw || '').trim();
+    }
     function parseWarrantText(raw) {
       const text = String(raw || '').replace(/\r/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
       const res = {};
-      const namaM = text.match(/Banduan\s+([A-Z][A-Z\s'@/.-]{3,60}?)(?=\s+(?:No\.?\s*Kad|No\.?\s*KP|Kes\s*No|\(No\.))/i) || text.match(/bernama\s+([A-Z][A-Z\s'@/.-]{3,60}?)\s*\(\s*No\.?\s*Kad/i);
-      if (namaM) res.nama = namaM[1].replace(/\s+/g, ' ').trim().toUpperCase();
-      const icM = text.match(/(?:Kad\s*Pengenalan|No\.?\s*KP)[:.\s-]*([0-9]{6}[-\s]?[0-9]{2}[-\s]?[0-9]{4})/i) || text.match(/\b(\d{12})\b/);
+      const epdM = text.match(/\b(e[A-Z]{2}\s*\d{6,12})\b/i);
+      if (epdM) {
+        const c = epdM[1].replace(/\s+/g, '');
+        res.nombor = c.charAt(0).toLowerCase() + c.slice(1).toUpperCase();
+      }
+      const namaM =
+        text.match(/Banduan\s+([A-Z][A-Z\s'@/.-]{2,65}?)(?=\s*(?:\(?\s*No\.?\s*(?:Kad|KP|K\/P)|Kes\s*No|dalam\s+Kes|\n|$))/i) ||
+        text.match(/bernama\s+([A-Z][A-Z\s'@/.-]{2,65}?)(?=\s*(?:\(?\s*No\.?\s*(?:Kad|KP|K\/P)|Kes\s*No|dalam\s+Kes|\n|$))/i) ||
+        text.match(/banduan\s+([A-Z][A-Z\s'@/.-]{2,65}?)\s*(?:\(?\s*No\.?\s*(?:Kad|KP)|dalam\s+Kes)/i);
+      if (namaM) {
+        const cleanNama = namaM[1].replace(/\s+/g, ' ').replace(/[.,;:\-]+$/, '').trim();
+        res.nama = cleanNama.toUpperCase();
+        const binM = cleanNama.match(/\b(?:BIN|BINTI|BT|BTE|A\/L|A\/P|S\/O|D\/O)\s+([A-Z][A-Z\s'.-]+)$/i);
+        if (binM) res.namaBapa = binM[1].trim().toUpperCase();
+      }
+      const icM = text.match(/(?:No\.?\s*Kad\s*Pengenalan|Kad\s*Pengenalan|No\.?\s*KP|NRIC)[:.\s-]*([0-9]{6}[-\s]?[0-9]{2}[-\s]?[0-9]{4})/i) || text.match(/\b(\d{12})\b/);
       if (icM) res.noKp = icM[1].replace(/[-\s]/g, '');
-      const kesM = text.match(/(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z0-9]{1,5}[-/][A-Z0-9]{2,8}[-/][0-9]{1,6}[-/][0-9]{1,2}[-/][0-9]{4})/i) || text.match(/\b([A-Z]{2,3}-[0-9A-Z]{2,6}-\d{1,5}-\d{1,2}\/\d{4})\b/i);
-      if (kesM) res.noKes = kesM[1].trim().toUpperCase();
-      const courtM = text.match(/(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:\s+[A-Z][A-Za-z\s]{1,35})?)/i);
-      if (courtM) res.mahkamah = courtM[1].replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI).*$/i, '').toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
-      const secM = text.match(/(Seksyen\s+[0-9]+[A-Za-z0-9()/\s.-]{0,20}?(?:Kanun\s+Keseksaan|Akta\s+Dadah\s+Berbahaya\s+1952|Akta\s+[A-Za-z\s]{3,40}?\d{4}))/i);
+      const kesM =
+        text.match(/(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z]{1,4}\s*[-/]\s*[0-9A-Z]{2,8}\s*[-/]\s*[0-9]{1,6}\s*[-/]\s*[0-9]{1,2}\s*\/\s*[0-9]{4})/i) ||
+        text.match(/\b([A-Z]{2,4}\s*-\s*[0-9A-Z]{2,6}\s*-\s*\d{1,6}\s*-\s*\d{1,2}\s*\/\s*\d{4})\b/i);
+      if (kesM) res.noKes = kesM[1].replace(/\s+/g, '').toUpperCase();
+      const courtM =
+        text.match(/(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:[ \t]+(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{1,40})?)/i) ||
+        text.match(/(?:Majistret|Hakim)\s*\n\s*(Mahkamah\s+(?:Majistret|Sesyen|Tinggi)\s*\n?\s*[A-Za-z ]{3,35})/i);
+      if (courtM) {
+        res.mahkamah = courtM[1]
+          .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI).*$/i, '')
+          .replace(/\b(Majistret|Sesyen|Tinggi)\s+Di\s+/i, '$1 ')
+          .replace(/\s+/g, ' ')
+          .toLowerCase()
+          .replace(/\b[a-z]/g, (c) => c.toUpperCase())
+          .trim();
+      }
+      const secM =
+        text.match(/((?:Seksyen|Sek\.?)\s+[0-9]+[A-Za-z0-9()/\s.-]{0,25}?(?:Kanun\s+Keseksaan|Akta\s+Dadah\s+Berbahaya\s+1952|ADB\s*1952|Akta\s+[A-Za-z\s]{3,45}?\d{4}))/i) ||
+        text.match(/Kesalahan\s*(?::|\n+)\s*([^\n]{5,120})/i);
       if (secM) res.kesalahan = secM[1].replace(/\s+/g, ' ').trim();
-      const dikM = text.match(/Tarikh\s+(?:Waran\s+)?Dikeluarkan[:.\s-]*([^\n]{6,45})/i) || text.match(/Bertarikh\s+pada\s+([^\n.]{6,45})/i) || text.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+\d{1,2}:\d{2}:\d{2}\b/);
+      const dikM =
+        text.match(/Tarikh\s+(?:Waran\s+)?Dikeluarkan[ \t:.-]*([^\n]{6,45})/i) ||
+        text.match(/Meterai\s+Mahkamah\s+pada[ \t]+([^\n.]{6,45})/i) ||
+        text.match(/Bertarikh\s+pada[ \t]+([^\n.]{6,45})/i) ||
+        text.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+\d{1,2}:\d{2}:\d{2}\b/);
       if (dikM) res.tarikhMasuk = parseMalayDate(dikM[1]);
-      const tkM = text.match(/(DARI\s+TARIKH\s+(?:TANGKAP|DITUDUH)\s*[\(:\s]*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})\)?)/i);
-      const memM = text.match(/Tarikh\s+Mempenjarakan[:.\s]*([^\n]{6,35})/i);
-      if (tkM) { res.asasMulaHukuman = `Dari Tarikh ${/DITUDUH/i.test(tkM[1]) ? 'Dituduh' : 'Tangkap'} ${tkM[2]}`; res.tarikhMula = parseMalayDate(tkM[2]); }
-      else if (memM) { res.tarikhMula = parseMalayDate(memM[1]); }
-      const sabM = text.match(/Tarikh\s+Sabitan[:.\s-]*([^\n]{6,40})/i) || text.match(/Bahawasanya\s+pada\s+([^\n]{6,35}?)\s+banduan/i);
+      const tkM = text.match(/((?:DARI|MULAI)\s+TARIKH\s+(?:TANGKAP|DITUDUH|HUKUM|SABITAN)(?:\s+PADA)?\s*[\(:\s]*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}|[0-9]{1,2}[-\s]+[A-Za-z]+[-\s]+[0-9]{4})\)?)/i);
+      const memM = text.match(/Tarikh\s+Mempenjarakan[ \t:.-]*([^\n]{6,35})/i);
+      if (tkM) {
+        const kind = /DITUDUH/i.test(tkM[1]) ? 'Dituduh' : /SABITAN/i.test(tkM[1]) ? 'Sabitan' : /HUKUM/i.test(tkM[1]) ? 'Hukum' : 'Tangkap';
+        res.tarikhMula = parseMalayDate(tkM[2]);
+        res.asasMulaHukuman = `Dari Tarikh ${kind} ${isoToDotDate(res.tarikhMula, tkM[2])}`;
+      } else if (memM) {
+        res.tarikhMula = parseMalayDate(memM[1]);
+      }
+      const sabM = text.match(/Tarikh\s+Sabitan[ \t:.-]*([^\n]{6,40})/i) || text.match(/Bahawasanya\s+pada\s+([^\n]{6,35}?)\s+banduan/i);
       const sabDt = sabM ? parseMalayDate(sabM[1]) : '';
       res.tarikhHukum = res.tarikhMula || sabDt || res.tarikhMasuk;
       if (!res.tarikhMula && res.tarikhHukum) res.tarikhMula = res.tarikhHukum;
       if (!res.tarikhMasuk) res.tarikhMasuk = sabDt || res.tarikhHukum;
-      const rmM = text.match(/(?:DENDA\s*RM|Banyaknya\s+Denda)[:.\s]*([0-9][0-9,]*\.?[0-9]{0,2})/i);
+      const rmM = text.match(/(?:DENDA\s*RM|Banyaknya\s+Denda)[ \t:.-]*(?:RM[ \t]*)?([0-9][0-9,]*\.?[0-9]{0,2})/i);
       if (rmM && rmM[1] !== '0') res.dendaRM = rmM[1];
-      const defM = text.match(/GAGAL\s+BAYAR\s+(?:(\d+)\s*(?:\([A-Z]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?HARI)?/i);
-      if (defM) { res.dendaY = +(defM[1]||0); res.dendaM = +(defM[2]||0); res.dendaD = +(defM[3]||0); }
+      const defM = text.match(/GAGAL\s+BAYAR\s+(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?HARI)?/i);
+      if (defM && (defM[1] || defM[2] || defM[3])) { res.dendaY = +(defM[1]||0); res.dendaM = +(defM[2]||0); res.dendaD = +(defM[3]||0); }
       const noFine = text.replace(/DENDA\s+RM[\s\S]{0,60}?GAGAL\s+BAYAR[\s\S]{0,60}?PENJARA/gi, ' ');
-      const priM = noFine.match(/PENJARA\s+(?:(\d+)\s*(?:\([A-Z]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?HARI)?/i);
-      if (priM) { res.hukumanY = +(priM[1]||0); res.hukumanM = +(priM[2]||0); res.hukumanD = +(priM[3]||0); }
-      const pwM = text.match(/(\d+\s+TAHUN\s+PENGAWASAN(?:\s+AADK)?)/i);
-      if (pwM) res.catatanPengawasan = pwM[1].toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/Aadk/g, 'AADK');
+      const priAll = noFine.matchAll(/(?:PENJARA|HUKUM(?:AN)?(?:\s+PENJARA)?)\s+(?=\d)(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?TAHUN)?[,\s]*(?:dan\s+)?(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?BULAN)?[,\s]*(?:dan\s+)?(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?HARI)?/gi);
+      for (const pm of priAll) {
+        if (pm[1] || pm[2] || pm[3]) { res.hukumanY = +(pm[1]||0); res.hukumanM = +(pm[2]||0); res.hukumanD = +(pm[3]||0); break; }
+      }
+      const pwM = text.match(/(\d+\s+(?:\([A-Z\s]+\)\s*)?TAHUN\s+PENGAWASAN(?:\s+AADK)?)/i);
+      if (pwM) res.catatanPengawasan = pwM[1].replace(/\s*\([A-Z\s]+\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/Aadk/g, 'AADK');
       return res;
     }
     function rotateCanvas(src, deg) {
@@ -1474,9 +1517,69 @@
       ctx.drawImage(src, -src.width / 2, -src.height / 2);
       return out;
     }
+    function cropHorizontalCol(src, x0, x1) {
+      const sx = Math.max(0, Math.floor(src.width * x0));
+      const sw = Math.max(1, Math.min(src.width - sx, Math.ceil(src.width * (x1 - x0))));
+      const scale = sw < 1000 ? Math.min(2.2, 1100 / sw) : 1;
+      const out = document.createElement('canvas');
+      out.width = Math.round(sw * scale); out.height = Math.round(src.height * scale);
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(src, sx, 0, sw, src.height, 0, 0, out.width, out.height);
+      return out;
+    }
+    function extractPdfColText(items, pw, ph) {
+      if (pw <= ph * 1.15) return items.map((it) => it.str || '').join(' ');
+      const b = [[], [], []];
+      items.forEach((it) => {
+        if (!(it.str || '').trim()) return;
+        const x = Array.isArray(it.transform) ? +(it.transform[4] || 0) : 0;
+        b[x < pw * 0.34 ? 0 : x < pw * 0.67 ? 1 : 2].push(it);
+      });
+      return b.map((col) => {
+        col.sort((a, c) => {
+          const ya = a.transform?.[5] || 0, yc = c.transform?.[5] || 0;
+          if (Math.abs(ya - yc) > 6) return yc - ya;
+          return (a.transform?.[4] || 0) - (c.transform?.[4] || 0);
+        });
+        let ly = null, out = [], cur = '';
+        col.forEach((it) => {
+          const y = it.transform?.[5] || 0;
+          if (ly !== null && Math.abs(ly - y) > 6) { if (cur.trim()) out.push(cur.trim()); cur = ''; }
+          cur += (cur ? ' ' : '') + (it.str || ''); ly = y;
+        });
+        if (cur.trim()) out.push(cur.trim());
+        return out.join('\n');
+      }).filter(Boolean).join('\n\n');
+    }
     function scoreText(t) {
       const u = (t || '').toUpperCase();
       return ['MAHKAMAH','BANDUAN','WARAN','PENGENALAN','PENJARA','SEKSYEN','DENDA','BULAN','TAHUN','SABITAN'].reduce((a,k)=>a+(u.includes(k)?1:0),0);
+    }
+
+    async function runCanvasOcr(baseCanvas, angles, setProg) {
+      let best = -1, bestTxt = '', bestCanvas = baseCanvas;
+      for (let i = 0; i < angles.length; i++) {
+        setProg(`OCR (eng+msa) orientasi ${angles[i]}°...`, 25 + Math.round((i / angles.length) * 35));
+        const rc = rotateCanvas(baseCanvas, angles[i]);
+        const r = await Tesseract.recognize(rc, 'eng+msa');
+        const sc = scoreText(r.data.text);
+        if (sc > best) { best = sc; bestTxt = r.data.text; bestCanvas = rc; }
+        if (sc >= 4) break;
+      }
+      if (bestCanvas.width > bestCanvas.height * 1.15) {
+        const slices = [{lbl:'LAJUR KIRI',a:0,b:0.36},{lbl:'LAJUR TENGAH',a:0.32,b:0.68},{lbl:'LAJUR KANAN',a:0.64,b:1}];
+        const cols = [];
+        for (let i = 0; i < slices.length; i++) {
+          setProg(`Mengimbas ${slices[i].lbl.toLowerCase()} (3-lajur)...`, 62 + Math.round((i/3)*35));
+          const cc = cropHorizontalCol(bestCanvas, slices[i].a, slices[i].b);
+          const cr = await Tesseract.recognize(cc, 'eng+msa');
+          if ((cr.data.text || '').trim()) cols.push(`[${slices[i].lbl}]\n${cr.data.text.trim()}`);
+        }
+        const merged = cols.join('\n\n');
+        if (scoreText(merged) >= best) return merged;
+      }
+      return bestTxt;
     }
 
     async function handleScanFile(file) {
@@ -1501,8 +1604,9 @@
           let txt = '';
           for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
             const p = await pdf.getPage(i);
+            const vp = p.getViewport({ scale: 1 });
             const tc = await p.getTextContent();
-            txt += tc.items.map((it) => it.str || '').join(' ') + '\n';
+            txt += extractPdfColText(tc.items, vp.width, vp.height) + '\n';
           }
           if (txt.replace(/\s+/g, '').length > 60 && scoreText(txt) >= 2) {
             rawText = txt;
@@ -1513,15 +1617,7 @@
             const canvas = document.createElement('canvas');
             canvas.width = vp.width; canvas.height = vp.height;
             await p.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-            let best = -1;
-            for (let i = 0; i < angles.length; i++) {
-              setProg(`OCR (eng+msa) putaran ${angles[i]}°...`, 30 + Math.round((i / angles.length) * 60));
-              const rc = rotateCanvas(canvas, angles[i]);
-              const r = await Tesseract.recognize(rc, 'eng+msa');
-              const sc = scoreText(r.data.text);
-              if (sc > best) { best = sc; rawText = r.data.text; }
-              if (sc >= 5) break;
-            }
+            rawText = await runCanvasOcr(canvas, angles, setProg);
           }
         } else {
           const url = URL.createObjectURL(file);
@@ -1530,15 +1626,7 @@
           canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
           canvas.getContext('2d').drawImage(img, 0, 0);
           URL.revokeObjectURL(url);
-          let best = -1;
-          for (let i = 0; i < angles.length; i++) {
-            setProg(`OCR (eng+msa) putaran ${angles[i]}°...`, 30 + Math.round((i / angles.length) * 60));
-            const rc = rotateCanvas(canvas, angles[i]);
-            const r = await Tesseract.recognize(rc, 'eng+msa');
-            const sc = scoreText(r.data.text);
-            if (sc > best) { best = sc; rawText = r.data.text; }
-            if (sc >= 5) break;
-          }
+          rawText = await runCanvasOcr(canvas, angles, setProg);
         }
 
         document.getElementById('rawTextWrap').classList.remove('hidden');
@@ -1555,23 +1643,34 @@
           updateAll();
           showToast('Hasil imbasan ditambah sebagai waran tambahan.', 'info');
         } else {
-          if (parsed.nama) document.getElementById('nama').value = parsed.nama;
-          if (parsed.noKp) document.getElementById('noKp').value = parsed.noKp;
-          if (parsed.noKes) document.getElementById('noKes').value = parsed.noKes;
-          if (parsed.mahkamah) document.getElementById('mahkamah').value = parsed.mahkamah;
-          if (parsed.kesalahan) document.getElementById('kesalahan').value = parsed.kesalahan;
+          document.getElementById('nombor').value = parsed.nombor ?? '';
+          document.getElementById('nama').value = parsed.nama ?? '';
+          document.getElementById('namaBapa').value = parsed.namaBapa ?? '';
+          document.getElementById('noKp').value = parsed.noKp ?? '';
+          document.getElementById('noKes').value = parsed.noKes ?? '';
+          document.getElementById('mahkamah').value = parsed.mahkamah ?? '';
+          document.getElementById('kesalahan').value = parsed.kesalahan ?? '';
           if (parsed.tarikhHukum) document.getElementById('tarikhHukum').value = parsed.tarikhHukum;
           if (parsed.tarikhMasuk || parsed.tarikhHukum) document.getElementById('tarikhMasuk').value = parsed.tarikhMasuk || parsed.tarikhHukum;
-          if (parsed.tarikhMula) document.getElementById('tarikhMula').value = parsed.tarikhMula;
-          if (parsed.asasMulaHukuman) document.getElementById('asasMulaHukuman').value = parsed.asasMulaHukuman;
-          if (parsed.catatanPengawasan) document.getElementById('catatanPengawasan').value = parsed.catatanPengawasan;
-          if (parsed.hukumanY !== undefined) document.getElementById('hukumanY').value = parsed.hukumanY;
-          if (parsed.hukumanM !== undefined) document.getElementById('hukumanM').value = parsed.hukumanM;
-          if (parsed.hukumanD !== undefined) document.getElementById('hukumanD').value = parsed.hukumanD;
-          if (parsed.dendaRM !== undefined) document.getElementById('dendaRM').value = parsed.dendaRM;
-          if (parsed.dendaY !== undefined) document.getElementById('dendaY').value = parsed.dendaY;
-          if (parsed.dendaM !== undefined) document.getElementById('dendaM').value = parsed.dendaM;
-          if (parsed.dendaD !== undefined) document.getElementById('dendaD').value = parsed.dendaD;
+          if (parsed.tarikhMula || parsed.tarikhHukum) document.getElementById('tarikhMula').value = parsed.tarikhMula || parsed.tarikhHukum;
+          document.getElementById('pindahDari').value = '';
+          document.getElementById('asasMulaHukuman').value = parsed.asasMulaHukuman ?? '';
+          document.getElementById('catatanPengawasan').value = parsed.catatanPengawasan ?? '';
+          document.getElementById('hukumanY').value = parsed.hukumanY ?? 0;
+          document.getElementById('hukumanM').value = parsed.hukumanM ?? 0;
+          document.getElementById('hukumanD').value = parsed.hukumanD ?? 0;
+          document.getElementById('dendaRM').value = parsed.dendaRM ?? '';
+          document.getElementById('dendaY').value = parsed.dendaY ?? 0;
+          document.getElementById('dendaM').value = parsed.dendaM ?? 0;
+          document.getElementById('dendaD').value = parsed.dendaD ?? 0;
+          document.getElementById('kiraRemitanDenda').checked = true;
+          document.getElementById('pelucutanY').value = 0;
+          document.getElementById('pelucutanM').value = 0;
+          document.getElementById('pelucutanD').value = 0;
+          document.getElementById('pelucutanKes').value = '';
+          document.getElementById('catatanTambahan').value = '';
+          additionalWarrants = [];
+          renderAdditionalWarrants();
           updateAll();
           showToast('Data waran berjaya diekstrak ke borang utama.', 'info');
         }

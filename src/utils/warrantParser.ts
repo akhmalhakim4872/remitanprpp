@@ -52,7 +52,7 @@ function parseMalayDateToISO(input: string): string | undefined {
   if (!input) return undefined;
   const s = input.replace(/[,()]/g, ' ').replace(/\s+/g, ' ').trim();
 
-  // Pattern 1: DD/MM/YYYY or DD.MM.YYYY or DD-MM-YYYY
+  // Pattern 1: DD/MM/YYYY or DD.MM.YYYY or DD-MM-YYYY (including single-digit day/month like 04.8.2026)
   let m = s.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/);
   if (m) {
     const d = Number(m[1]);
@@ -63,7 +63,7 @@ function parseMalayDateToISO(input: string): string | undefined {
     }
   }
 
-  // Pattern 2: DD Month YYYY or DD-Month-YYYY (e.g. 20 November 2026, 23-Jun-2026)
+  // Pattern 2: DD Month YYYY or DD-Month-YYYY (e.g. 8 Disember 2026, 8 hari bulan Disember 2026, 23-Jun-2026)
   m = s.match(
     /\b(\d{1,2})[-\s]+(?:hari\s+bulan\s+)?([A-Za-z]+)[-\s]+(\d{4})\b/i
   );
@@ -80,6 +80,13 @@ function parseMalayDateToISO(input: string): string | undefined {
   return undefined;
 }
 
+function isoToDotDate(iso: string | undefined, fallbackRaw: string): string {
+  if (!iso) return fallbackRaw.trim();
+  const parts = iso.split('-');
+  if (parts.length !== 3) return fallbackRaw.trim();
+  return `${parts[2]}.${parts[1]}.${parts[0]}`;
+}
+
 /**
  * Regex pintar bagi format Waran Mempenjarakan Mahkamah 131 (Pin. 2/87)
  */
@@ -92,15 +99,33 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
 
   const result: ParsedWarrantData = { rawText: text };
 
-  // 1. Nama Banduan
+  // 0. No. Waran ePD (cth: ePD11472127)
+  const epdCodeMatch = text.match(/\b(e[A-Z]{2}\s*\d{6,12})\b/i);
+  if (epdCodeMatch) {
+    const rawCode = epdCodeMatch[1].replace(/\s+/g, '');
+    result.nombor = rawCode.charAt(0).toLowerCase() + rawCode.slice(1).toUpperCase();
+  }
+
+  // 1. Nama Banduan & Nama Bapa
   const namaMatch =
-    text.match(/Banduan\s+([A-Z][A-Z\s'@/.-]{3,60}?)(?=\s+(?:No\.?\s*Kad|No\.?\s*KP|Kes\s*No|\(No\.))/i) ||
-    text.match(/bernama\s+([A-Z][A-Z\s'@/.-]{3,60}?)\s*\(\s*No\.?\s*Kad/i) ||
-    text.match(/Banduan\s+([A-Z][A-Z\s'@/.-]{3,60})/i);
+    text.match(
+      /Banduan\s+([A-Z][A-Z\s'@/.-]{2,65}?)(?=\s*(?:\(?\s*No\.?\s*(?:Kad|KP|K\/P)|Kes\s*No|dalam\s+Kes|\n|$))/i
+    ) ||
+    text.match(
+      /bernama\s+([A-Z][A-Z\s'@/.-]{2,65}?)(?=\s*(?:\(?\s*No\.?\s*(?:Kad|KP|K\/P)|Kes\s*No|dalam\s+Kes|\n|$))/i
+    ) ||
+    text.match(
+      /banduan\s+([A-Z][A-Z\s'@/.-]{2,65}?)\s*(?:\(?\s*No\.?\s*(?:Kad|KP)|dalam\s+Kes)/i
+    );
   if (namaMatch) {
-    const clean = namaMatch[1].replace(/\s+/g, ' ').replace(/[.,;:\-]+$/, '').trim();
+    const clean = namaMatch[1]
+      .replace(/\s+/g, ' ')
+      .replace(/[.,;:\-]+$/, '')
+      .trim();
     result.nama = clean.toUpperCase();
-    const binMatch = clean.match(/\b(?:BIN|BINTI|BT|A\/L|A\/P|S\/O|D\/O)\s+([A-Z][A-Z\s'.-]+)$/i);
+    const binMatch = clean.match(
+      /\b(?:BIN|BINTI|BT|BTE|A\/L|A\/P|S\/O|D\/O)\s+([A-Z][A-Z\s'.-]+)$/i
+    );
     if (binMatch) {
       result.namaBapa = binMatch[1].trim().toUpperCase();
     }
@@ -108,30 +133,39 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
 
   // 2. No. Kad Pengenalan
   const icMatch =
-    text.match(/(?:No\.?\s*Kad\s*Pengenalan|Kad\s*Pengenalan|No\.?\s*KP|NRIC)[:.\s-]*([0-9]{6}[-\s]?[0-9]{2}[-\s]?[0-9]{4})/i) ||
-    text.match(/\b(\d{12})\b/);
+    text.match(
+      /(?:No\.?\s*Kad\s*Pengenalan|Kad\s*Pengenalan|No\.?\s*KP|NRIC)[:.\s-]*([0-9]{6}[-\s]?[0-9]{2}[-\s]?[0-9]{4})/i
+    ) || text.match(/\b(\d{12})\b/);
   if (icMatch) {
     result.noKp = icMatch[1].replace(/[-\s]/g, '');
   }
 
-  // 3. No. Kes
+  // 3. No. Kes (cth: PD-83D-1573-08/2026, PE-83D-878-06/2026, PA-83RS-275-11/2026)
   const kesMatch =
-    text.match(/(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z0-9]{1,5}[-/][A-Z0-9]{2,8}[-/][0-9]{1,6}[-/][0-9]{1,2}[-/][0-9]{4})/i) ||
-    text.match(/\b([A-Z]{2,3}-[0-9A-Z]{2,6}-\d{1,5}-\d{1,2}\/\d{4})\b/i);
+    text.match(
+      /(?:Kes\s*No\.?|No\.?\s*Kes)[:.\s]*([A-Z]{1,4}\s*[-/]\s*[0-9A-Z]{2,8}\s*[-/]\s*[0-9]{1,6}\s*[-/]\s*[0-9]{1,2}\s*\/\s*[0-9]{4})/i
+    ) ||
+    text.match(
+      /\b([A-Z]{2,4}\s*-\s*[0-9A-Z]{2,6}\s*-\s*\d{1,6}\s*-\s*\d{1,2}\s*\/\s*\d{4})\b/i
+    );
   if (kesMatch) {
-    result.noKes = kesMatch[1].trim().toUpperCase();
+    result.noKes = kesMatch[1].replace(/\s+/g, '').toUpperCase();
   }
 
   // 4. Jenis & Lokasi Mahkamah
-  const courtMatch = text.match(
-    /(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:\s+[A-Z][A-Za-z\s]{1,35})?)/i
-  );
+  const courtMatch =
+    text.match(
+      /(?:DALAM\s+)?(MAHKAMAH\s+(?:MAJISTRET|SESYEN|TINGGI|RAYUAN|PERSEKUTUAN|SYARIAH|TENTERA)(?:[ \t]+(?:DI[ \t]+)?[A-Za-z][A-Za-z \t]{1,40})?)/i
+    ) ||
+    text.match(
+      /(?:Majistret|Hakim)\s*\n\s*(Mahkamah\s+(?:Majistret|Sesyen|Tinggi)\s*\n?\s*[A-Za-z ]{3,35})/i
+    );
   if (courtMatch) {
     let court = courtMatch[1]
       .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI).*$/i, '')
+      .replace(/\b(Majistret|Sesyen|Tinggi)\s+Di\s+/i, '$1 ')
       .replace(/\s+/g, ' ')
       .trim();
-    // Title-case nicely
     court = court
       .toLowerCase()
       .replace(/\b([a-z])/g, (c) => c.toUpperCase());
@@ -141,39 +175,51 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
   // 5. Seksyen Kesalahan
   const secMatch =
     text.match(
-      /(Seksyen\s+[0-9]+[A-Za-z0-9()/\s.-]{0,20}?(?:Kanun\s+Keseksaan|Akta\s+Dadah\s+Berbahaya\s+1952|Akta\s+[A-Za-z\s]{3,40}?\d{4}))/i
-    ) ||
-    text.match(/Kesalahan\s*[:\n]\s*([^\n]{5,120})/i);
+      /((?:Seksyen|Sek\.?)\s+[0-9]+[A-Za-z0-9()/\s.-]{0,25}?(?:Kanun\s+Keseksaan|Akta\s+Dadah\s+Berbahaya\s+1952|ADB\s*1952|Akta\s+[A-Za-z\s]{3,45}?\d{4}))/i
+    ) || text.match(/Kesalahan\s*(?::|\n+)\s*([^\n]{5,120})/i);
   if (secMatch) {
     result.kesalahan = secMatch[1].replace(/\s+/g, ' ').trim();
   }
 
   // 6. Tarikh Waran Dikeluarkan -> Tarikh Masuk
   const dikeluarkanMatch =
-    text.match(/Tarikh\s+(?:Waran\s+)?Dikeluarkan[:.\s-]*([^\n]{6,45})/i) ||
-    text.match(/Bertarikh\s+pada\s+([^\n.]{6,45})/i) ||
+    text.match(/Tarikh\s+(?:Waran\s+)?Dikeluarkan[ \t:.-]*([^\n]{6,45})/i) ||
+    text.match(/Meterai\s+Mahkamah\s+pada[ \t]+([^\n.]{6,45})/i) ||
+    text.match(/Bertarikh\s+pada[ \t]+([^\n.]{6,45})/i) ||
     text.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+\d{1,2}:\d{2}:\d{2}\b/);
   if (dikeluarkanMatch) {
     result.tarikhMasuk = parseMalayDateToISO(dikeluarkanMatch[1]);
   }
 
-  // 7. Tarikh Mula & Tarikh Hukum (ikut dari dalam hukuman waran seperti Dari Tarikh Tangkap/Dituduh atau Tarikh Mempenjarakan)
+  // 7. Tarikh Mula & Tarikh Hukum (ikut dari dalam hukuman waran seperti Dari Tarikh Tangkap/Dituduh)
   const tangkapMatch = text.match(
-    /(DARI\s+TARIKH\s+(?:TANGKAP|DITUDUH)\s*[\(:\s]*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})\)?)/i
+    /((?:DARI|MULAI)\s+TARIKH\s+(?:TANGKAP|DITUDUH|HUKUM|SABITAN)(?:\s+PADA)?\s*[\(:\s]*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}|[0-9]{1,2}[-\s]+[A-Za-z]+[-\s]+[0-9]{4})\)?)/i
   );
-  const mempenjarakanMatch = text.match(/Tarikh\s+Mempenjarakan[:.\s]*([^\n]{6,35})/i);
+  const mempenjarakanMatch = text.match(
+    /Tarikh\s+Mempenjarakan[ \t:.-]*([^\n]{6,35})/i
+  );
   if (tangkapMatch) {
-    const kind = /DITUDUH/i.test(tangkapMatch[1]) ? 'Dituduh' : 'Tangkap';
-    result.asasMulaHukuman = `Dari Tarikh ${kind} ${tangkapMatch[2]}`;
-    result.tarikhMula = parseMalayDateToISO(tangkapMatch[2]);
+    const rawClause = tangkapMatch[1];
+    const kind = /DITUDUH/i.test(rawClause)
+      ? 'Dituduh'
+      : /SABITAN/i.test(rawClause)
+        ? 'Sabitan'
+        : /HUKUM/i.test(rawClause)
+          ? 'Hukum'
+          : 'Tangkap';
+    const parsedMula = parseMalayDateToISO(tangkapMatch[2]);
+    result.tarikhMula = parsedMula;
+    result.asasMulaHukuman = `Dari Tarikh ${kind} ${isoToDotDate(parsedMula, tangkapMatch[2])}`;
   } else if (mempenjarakanMatch) {
     result.tarikhMula = parseMalayDateToISO(mempenjarakanMatch[1]);
   }
 
   const sabitanMatch =
-    text.match(/Tarikh\s+Sabitan[:.\s-]*([^\n]{6,40})/i) ||
+    text.match(/Tarikh\s+Sabitan[ \t:.-]*([^\n]{6,40})/i) ||
     text.match(/Bahawasanya\s+pada\s+([^\n]{6,35}?)\s+banduan/i);
-  const sabitanDate = sabitanMatch ? parseMalayDateToISO(sabitanMatch[1]) : undefined;
+  const sabitanDate = sabitanMatch
+    ? parseMalayDateToISO(sabitanMatch[1])
+    : undefined;
 
   // Tarikh Hukum ikut tarikh dalam hukuman waran jika ada, jika tiada guna Tarikh Sabitan / Tarikh Masuk
   result.tarikhHukum = result.tarikhMula || sabitanDate || result.tarikhMasuk;
@@ -184,9 +230,9 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
     result.tarikhMasuk = sabitanDate || result.tarikhHukum;
   }
 
-  // 8. Denda & Gagal Bayar
+  // 8. Denda & Gagal Bayar (guna horizontal whitespace supaya tidak melompat baris jika kosong)
   const dendaAmountMatch = text.match(
-    /(?:DENDA\s*RM|Banyaknya\s+Denda)[:.\s]*([0-9][0-9,]*\.?[0-9]{0,2})/i
+    /(?:DENDA\s*RM|Banyaknya\s+Denda)[ \t:.-]*(?:RM[ \t]*)?([0-9][0-9,]*\.?[0-9]{0,2})/i
   );
   if (dendaAmountMatch) {
     const val = dendaAmountMatch[1].trim();
@@ -194,34 +240,43 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
   }
 
   const dendaDefaultMatch = text.match(
-    /GAGAL\s+BAYAR\s+(?:(\d+)\s*(?:\([A-Z]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?HARI)?/i
+    /GAGAL\s+BAYAR\s+(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?HARI)?/i
   );
-  if (dendaDefaultMatch && (dendaDefaultMatch[1] || dendaDefaultMatch[2] || dendaDefaultMatch[3])) {
+  if (
+    dendaDefaultMatch &&
+    (dendaDefaultMatch[1] || dendaDefaultMatch[2] || dendaDefaultMatch[3])
+  ) {
     result.dendaY = Number(dendaDefaultMatch[1] || 0);
     result.dendaM = Number(dendaDefaultMatch[2] || 0);
     result.dendaD = Number(dendaDefaultMatch[3] || 0);
   }
 
-  // 9. Tempoh Hukuman Penjara (exclude the "GAGAL BAYAR ..." substring)
+  // 9. Tempoh Hukuman Penjara (skip "Tempoh Penjara" label & exclude "GAGAL BAYAR ...")
   const textWithoutFine = text.replace(
     /DENDA\s+RM[\s\S]{0,60}?GAGAL\s+BAYAR[\s\S]{0,60}?PENJARA/gi,
     ' '
   );
-  const prisonMatch = textWithoutFine.match(
-    /PENJARA\s+(?:(\d+)\s*(?:\([A-Z]+\)\s*)?TAHUN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?BULAN)?[,\s]*(?:(\d+)\s*(?:\([A-Z]+\)\s*)?HARI)?/i
+  const prisonMatches = textWithoutFine.matchAll(
+    /(?:PENJARA|HUKUM(?:AN)?(?:\s+PENJARA)?)\s+(?=\d)(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?TAHUN)?[,\s]*(?:dan\s+)?(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?BULAN)?[,\s]*(?:dan\s+)?(?:(\d+)\s*(?:\([A-Z\s]+\)\s*)?HARI)?/gi
   );
-  if (prisonMatch && (prisonMatch[1] || prisonMatch[2] || prisonMatch[3])) {
-    result.hukumanY = Number(prisonMatch[1] || 0);
-    result.hukumanM = Number(prisonMatch[2] || 0);
-    result.hukumanD = Number(prisonMatch[3] || 0);
+  for (const pm of prisonMatches) {
+    if (pm[1] || pm[2] || pm[3]) {
+      result.hukumanY = Number(pm[1] || 0);
+      result.hukumanM = Number(pm[2] || 0);
+      result.hukumanD = Number(pm[3] || 0);
+      break;
+    }
   }
 
   // 10. Pengawasan AADK
   const pengawasanMatch = text.match(
-    /(\d+\s+TAHUN\s+PENGAWASAN(?:\s+AADK)?)/i
+    /(\d+\s+(?:\([A-Z\s]+\)\s*)?TAHUN\s+PENGAWASAN(?:\s+AADK)?)/i
   );
   if (pengawasanMatch) {
     result.catatanPengawasan = pengawasanMatch[1]
+      .replace(/\s*\([A-Z\s]+\)\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
       .toLowerCase()
       .replace(/\b([a-z])/g, (c) => c.toUpperCase())
       .replace(/Aadk/g, 'AADK');
@@ -250,6 +305,27 @@ function rotateCanvas(src: HTMLCanvasElement, angle: number): HTMLCanvasElement 
   return out;
 }
 
+/** Crop a vertical strip (xStartRatio..xEndRatio) and upscale slightly for crisp column OCR */
+function cropHorizontalColumn(
+  src: HTMLCanvasElement,
+  xStartRatio: number,
+  xEndRatio: number
+): HTMLCanvasElement {
+  const sx = Math.max(0, Math.floor(src.width * xStartRatio));
+  const sw = Math.max(1, Math.min(src.width - sx, Math.ceil(src.width * (xEndRatio - xStartRatio))));
+  const scale = sw < 1000 ? Math.min(2.2, 1100 / sw) : 1;
+  const out = document.createElement('canvas');
+  out.width = Math.round(sw * scale);
+  out.height = Math.round(src.height * scale);
+  const ctx = out.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, sx, 0, sw, src.height, 0, 0, out.width, out.height);
+  }
+  return out;
+}
+
 /** Simple keyword score to pick best OCR orientation for sideways court scans */
 function scoreWarrantText(text: string): number {
   const keywords = [
@@ -268,6 +344,53 @@ function scoreWarrantText(text: string): number {
   ];
   const upper = text.toUpperCase();
   return keywords.reduce((sum, kw) => sum + (upper.includes(kw) ? 1 : 0), 0);
+}
+
+/** Sort PDF.js text items column-by-column when page is landscape 3-column Mahkamah 131 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractPdfPageTextColumnAware(items: any[], pageWidth: number, pageHeight: number): string {
+  const isLandscape = pageWidth > pageHeight * 1.15;
+  if (!isLandscape) {
+    return items.map((it) => it.str || '').join(' ');
+  }
+
+  const buckets: [typeof items, typeof items, typeof items] = [[], [], []];
+  for (const it of items) {
+    const str = (it.str || '').trim();
+    if (!str) continue;
+    const x = Array.isArray(it.transform) ? Number(it.transform[4] || 0) : 0;
+    if (x < pageWidth * 0.34) buckets[0].push(it);
+    else if (x < pageWidth * 0.67) buckets[1].push(it);
+    else buckets[2].push(it);
+  }
+
+  return buckets
+    .map((col) => {
+      const sorted = [...col].sort((a, b) => {
+        const yA = Array.isArray(a.transform) ? Number(a.transform[5] || 0) : 0;
+        const yB = Array.isArray(b.transform) ? Number(b.transform[5] || 0) : 0;
+        if (Math.abs(yA - yB) > 6) return yB - yA;
+        const xA = Array.isArray(a.transform) ? Number(a.transform[4] || 0) : 0;
+        const xB = Array.isArray(b.transform) ? Number(b.transform[4] || 0) : 0;
+        return xA - xB;
+      });
+      let lastY: number | null = null;
+      const lines: string[] = [];
+      let current = '';
+      for (const it of sorted) {
+        const y = Array.isArray(it.transform) ? Number(it.transform[5] || 0) : 0;
+        if (lastY !== null && Math.abs(lastY - y) > 6) {
+          if (current.trim()) lines.push(current.trim());
+          current = '';
+        }
+        current += (current ? ' ' : '') + (it.str || '');
+        lastY = y;
+      }
+      if (current.trim()) lines.push(current.trim());
+      return lines.join('\n');
+    })
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 export async function extractTextFromFile(
@@ -291,10 +414,9 @@ export async function extractTextFromFile(
     let digitalText = '';
     for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
       const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 1 });
       const tc = await page.getTextContent();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const str = tc.items.map((it: any) => it.str || '').join(' ');
-      digitalText += str + '\n';
+      digitalText += extractPdfPageTextColumnAware(tc.items, vp.width, vp.height) + '\n';
     }
 
     if (digitalText.replace(/\s+/g, '').length > 60 && scoreWarrantText(digitalText) >= 2) {
@@ -355,25 +477,26 @@ async function runOcrWithOrientation(
   const angles = rotationOption === 'auto' ? [0, 90, 270] : [rotationOption];
   let bestText = '';
   let bestScore = -1;
+  let bestCanvas = baseCanvas;
 
   for (let i = 0; i < angles.length; i++) {
     const angle = angles[i];
     const targetCanvas = rotateCanvas(baseCanvas, angle);
     onProgress(
       angles.length > 1
-        ? `Menjalankan OCR (eng+msa) — putaran ${angle}° (${i + 1}/${angles.length})...`
+        ? `Mengesan orientasi waran (${angle}°)...`
         : `Menjalankan OCR (eng+msa) pada putaran ${angle}°...`,
-      30 + Math.round((i / angles.length) * 60)
+      25 + Math.round((i / angles.length) * 35)
     );
 
     const res = await window.Tesseract.recognize(targetCanvas, 'eng+msa', {
       logger: (m: { status?: string; progress?: number }) => {
         if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-          const base = 30 + (i / angles.length) * 60;
-          const span = 60 / angles.length;
+          const base = 25 + (i / angles.length) * 35;
+          const span = 35 / angles.length;
           onProgress(
             `Mengimbas teks waran (${angle}°)...`,
-            Math.min(98, Math.round(base + m.progress * span))
+            Math.min(60, Math.round(base + m.progress * span))
           );
         }
       },
@@ -384,9 +507,35 @@ async function runOcrWithOrientation(
     if (sc > bestScore) {
       bestScore = sc;
       bestText = txt;
+      bestCanvas = targetCanvas;
     }
-    // Early exit on strong match
-    if (sc >= 5) break;
+    if (sc >= 4) break;
+  }
+
+  // For landscape 3-column Mahkamah 131 warrants, OCR each column separately so columns never mix horizontally
+  if (bestCanvas.width > bestCanvas.height * 1.15) {
+    const slices: Array<{ label: string; start: number; end: number }> = [
+      { label: 'LAJUR KIRI', start: 0, end: 0.36 },
+      { label: 'LAJUR TENGAH', start: 0.32, end: 0.68 },
+      { label: 'LAJUR KANAN', start: 0.64, end: 1.0 },
+    ];
+    const colTexts: string[] = [];
+    for (let i = 0; i < slices.length; i++) {
+      const s = slices[i];
+      onProgress(
+        `Mengimbas ${s.label.toLowerCase()} waran 3-lajur (${i + 1}/3)...`,
+        62 + Math.round((i / slices.length) * 35)
+      );
+      const colCanvas = cropHorizontalColumn(bestCanvas, s.start, s.end);
+      const r = await window.Tesseract.recognize(colCanvas, 'eng+msa');
+      const ct = (r?.data?.text || '').trim();
+      if (ct) colTexts.push(`[${s.label}]\n${ct}`);
+    }
+    const mergedCols = colTexts.join('\n\n');
+    if (scoreWarrantText(mergedCols) >= bestScore) {
+      onProgress('Imbasan selesai.', 100);
+      return mergedCols;
+    }
   }
 
   onProgress('Imbasan selesai.', 100);

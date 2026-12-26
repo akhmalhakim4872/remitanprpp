@@ -147,6 +147,7 @@ export interface CalculationResult {
 }
 
 export interface ParsedWarrantData {
+  nombor?: string;
   nama?: string;
   namaBapa?: string;
   noKp?: string;
