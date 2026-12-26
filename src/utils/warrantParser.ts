@@ -179,6 +179,7 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
   if (courtMatch) {
     let court = courtMatch[1]
       .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI|PULAU PINANG\s+WARAN).*$/i, '')
+      .replace(/\b(Majistret|Sesyen|Tinggi|Rayuan|Persekutuan|Syariah|Tentera|Malaya)\s+Di\s+/gi, '$1 ')
       .replace(/\s+/g, ' ')
       .trim();
     court = court

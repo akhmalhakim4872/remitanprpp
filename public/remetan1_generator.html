@@ -1042,8 +1042,9 @@
       let totalDur = addDur(mainPrison, mainFine);
       let remBase = kiraDendaMain ? addDur(mainPrison, mainFine) : { ...mainPrison };
 
+      const normCourt = (v) => String(v || '').trim().replace(/\b(Mahkamah\s+(?:Majistret|Sesyen|Tinggi|Rayuan|Persekutuan|Syariah|Tentera)(?:\s+Malaya)?)\s+Di\s+/gi, '$1 ').replace(/\s+/g, ' ');
       const caseList = noKes.trim() ? [noKes.trim()] : [];
-      const courtList = mahkamah.trim() ? [mahkamah.trim()] : [];
+      const courtList = mahkamah.trim() ? [normCourt(mahkamah)] : [];
       const offList = kesalahan.trim() ? [additionalWarrants.length && noKes.trim() ? `(${noKes.trim()}) ${kesalahan.trim()}` : kesalahan.trim()] : [];
       const sentList = [buildSentenceStr(mainPrison, dendaRM, mainFine, kiraDendaMain, additionalWarrants.length ? 'Kes Utama' : '', '', asasMulaHukuman)];
 
@@ -1053,7 +1054,8 @@
         const wt = addDur(wp, wf);
         const wr = w.kiraRemitanDenda ? wt : wp;
         if (w.noKes.trim()) caseList.push(w.noKes.trim());
-        if (w.mahkamah.trim() && !courtList.includes(w.mahkamah.trim())) courtList.push(w.mahkamah.trim());
+        const wc = normCourt(w.mahkamah);
+        if (wc && !courtList.includes(wc)) courtList.push(wc);
         if (w.kesalahan.trim()) offList.push(w.noKes.trim() ? `(${w.noKes.trim()}) ${w.kesalahan.trim()}` : `(${idx + 2}) ${w.kesalahan.trim()}`);
         sentList.push(buildSentenceStr(wp, w.dendaRM, wf, w.kiraRemitanDenda, `Kes ${idx + 2}`, w.mode === 'consecutive' ? 'Berturut-turut' : 'Serentak'));
         if (w.mode === 'consecutive') {
@@ -1460,6 +1462,7 @@
       if (courtM) {
         res.mahkamah = courtM[1]
           .replace(/\s+(?:WARAN|KEPADA|DI\s+ATAS|BAHAWASANYA|INI|PULAU PINANG\s+WARAN).*$/i, '')
+          .replace(/\b(Majistret|Sesyen|Tinggi|Rayuan|Persekutuan|Syariah|Tentera|Malaya)\s+Di\s+/gi, '$1 ')
           .replace(/\s+/g, ' ')
           .toLowerCase()
           .replace(/\b[a-z]/g, (c) => c.toUpperCase())

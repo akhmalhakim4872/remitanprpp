@@ -349,8 +349,17 @@ export function calculateRemitan(state: FormState): CalculationResult {
   const caseNumbers: string[] = [];
   if (state.noKes.trim()) caseNumbers.push(state.noKes.trim());
 
+  const normalizeCourt = (val: string) =>
+    val
+      .trim()
+      .replace(
+        /\b(Mahkamah\s+(?:Majistret|Sesyen|Tinggi|Rayuan|Persekutuan|Syariah|Tentera)(?:\s+Malaya)?)\s+Di\s+/gi,
+        '$1 '
+      )
+      .replace(/\s+/g, ' ');
+
   const courts: string[] = [];
-  if (state.mahkamah.trim()) courts.push(state.mahkamah.trim());
+  if (state.mahkamah.trim()) courts.push(normalizeCourt(state.mahkamah));
 
   const offences: string[] = [];
   if (state.kesalahan.trim()) {
@@ -381,8 +390,9 @@ export function calculateRemitan(state: FormState): CalculationResult {
     const wRemBase = w.kiraRemitanDenda ? wTotal : wPrison;
 
     if (w.noKes.trim()) caseNumbers.push(w.noKes.trim());
-    if (w.mahkamah.trim() && !courts.includes(w.mahkamah.trim())) {
-      courts.push(w.mahkamah.trim());
+    const wCourt = w.mahkamah.trim() ? normalizeCourt(w.mahkamah) : '';
+    if (wCourt && !courts.includes(wCourt)) {
+      courts.push(wCourt);
     }
     if (w.kesalahan.trim()) {
       offences.push(
