@@ -18,7 +18,7 @@ import type {
   WarrantMode,
 } from '../types';
 import { PRESETS } from '../utils/presets';
-import { cleanNum, formatDurationWords, sortWarrantsByStartDate } from '../utils/remitanCalc';
+import { cleanNum, formatDurationWords, getTodayISO, sortWarrantsByStartDate } from '../utils/remitanCalc';
 import { extractTextFromFile, parseWarrantText } from '../utils/warrantParser';
 
 interface ControlPanelProps {
@@ -140,6 +140,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           'success'
         );
       } else {
+        const todayIso = getTodayISO();
+        const nextTarikhMasuk =
+          parsed.tarikhMasuk || parsed.tarikhHukum || todayIso;
+        const nextTarikhHukum =
+          parsed.tarikhHukum || parsed.tarikhMasuk || todayIso;
+        const nextTarikhMula =
+          parsed.tarikhMula || parsed.tarikhHukum || parsed.tarikhMasuk || todayIso;
+
         onChange({
           ...state,
           nombor: parsed.nombor ?? '',
@@ -149,10 +157,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           noKes: parsed.noKes ?? '',
           mahkamah: parsed.mahkamah ?? '',
           kesalahan: parsed.kesalahan ?? '',
-          tarikhHukum: parsed.tarikhHukum || state.tarikhHukum,
-          tarikhMula: parsed.tarikhMula || parsed.tarikhHukum || state.tarikhMula,
+          tarikhHukum: nextTarikhHukum,
+          tarikhMula: nextTarikhMula,
           asasMulaHukuman: parsed.asasMulaHukuman ?? '',
-          tarikhMasuk: parsed.tarikhMasuk || parsed.tarikhHukum || state.tarikhMasuk,
+          tarikhMasuk: nextTarikhMasuk,
+          tarikhCetak: nextTarikhMasuk,
+          tarikhSemakan: todayIso,
           pindahDari: '',
           hukumanY: parsed.hukumanY ?? 0,
           hukumanM: parsed.hukumanM ?? 0,

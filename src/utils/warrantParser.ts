@@ -87,6 +87,20 @@ function isoToDotDate(iso: string | undefined, fallbackRaw: string): string {
   return `${parts[2]}.${parts[1]}.${parts[0]}`;
 }
 
+function pickFirstParsedDate(
+  patterns: Array<[RegExp, number]>,
+  source: string
+): string | undefined {
+  for (const [rx, grp] of patterns) {
+    const m = source.match(rx);
+    if (m && m[grp]) {
+      const iso = parseMalayDateToISO(m[grp]);
+      if (iso) return iso;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Regex pintar bagi format Waran Mempenjarakan Mahkamah 131 (Pin. 2/87)
  */
@@ -182,21 +196,23 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
   }
 
   // 6. Tarikh Waran Dikeluarkan -> Tarikh Masuk
-  const dikeluarkanMatch =
-    text.match(/Tarikh\s+(?:Waran\s+)?Dikeluarkan[ \t:.-]*([^\n]{6,45})/i) ||
-    text.match(/Meterai\s+Mahkamah\s+pada[ \t]+([^\n.]{6,45})/i) ||
-    text.match(/Bertarikh\s+pada[ \t]+([^\n.]{6,45})/i) ||
-    text.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+\d{1,2}:\d{2}:\d{2}\b/);
-  if (dikeluarkanMatch) {
-    result.tarikhMasuk = parseMalayDateToISO(dikeluarkanMatch[1]);
-  }
+  result.tarikhMasuk = pickFirstParsedDate(
+    [
+      [/Tarikh\s+(?:Waran\s+)?Dikeluarkan[ \t:.-]*(?:\n[ \t]*)?([^\n]{5,45})/i, 1],
+      [/Meterai\s+Mahkamah\s+pada\s+([^\n.]{5,45})/i, 1],
+      [/Bertarikh\s+pada\s+([^\n.]{5,45})/i, 1],
+      [/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+\d{1,2}:\d{2}:\d{2}\b/, 1],
+    ],
+    text
+  );
 
   // 7. Tarikh Mula & Tarikh Hukum (ikut dari dalam hukuman waran seperti Dari Tarikh Tangkap/Dituduh)
   const tangkapMatch = text.match(
     /((?:DARI|MULAI)\s+TARIKH\s+(?:TANGKAP|DITUDUH|HUKUM|SABITAN)(?:\s+PADA)?\s*[\(:\s]*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}|[0-9]{1,2}[-\s]+[A-Za-z]+[-\s]+[0-9]{4})\)?)/i
   );
-  const mempenjarakanMatch = text.match(
-    /Tarikh\s+Mempenjarakan[ \t:.-]*([^\n]{6,35})/i
+  const mempenjarakanDate = pickFirstParsedDate(
+    [[/Tarikh\s+Mempenjarakan[ \t:.-]*(?:\n[ \t]*)?([^\n]{5,35})/i, 1]],
+    text
   );
   if (tangkapMatch) {
     const rawClause = tangkapMatch[1];
@@ -210,16 +226,17 @@ export function parseWarrantText(rawText: string): ParsedWarrantData {
     const parsedMula = parseMalayDateToISO(tangkapMatch[2]);
     result.tarikhMula = parsedMula;
     result.asasMulaHukuman = `Dari Tarikh ${kind} ${isoToDotDate(parsedMula, tangkapMatch[2])}`;
-  } else if (mempenjarakanMatch) {
-    result.tarikhMula = parseMalayDateToISO(mempenjarakanMatch[1]);
+  } else if (mempenjarakanDate) {
+    result.tarikhMula = mempenjarakanDate;
   }
 
-  const sabitanMatch =
-    text.match(/Tarikh\s+Sabitan[ \t:.-]*([^\n]{6,40})/i) ||
-    text.match(/Bahawasanya\s+pada\s+([^\n]{6,35}?)\s+banduan/i);
-  const sabitanDate = sabitanMatch
-    ? parseMalayDateToISO(sabitanMatch[1])
-    : undefined;
+  const sabitanDate = pickFirstParsedDate(
+    [
+      [/Tarikh\s+Sabitan[ \t:.-]*(?:\n[ \t]*)?([^\n]{5,40})/i, 1],
+      [/Bahawasanya\s+pada\s+([^\n]{5,35}?)\s+banduan/i, 1],
+    ],
+    text
+  );
 
   // Tarikh Hukum ikut tarikh dalam hukuman waran jika ada, jika tiada guna Tarikh Sabitan / Tarikh Masuk
   result.tarikhHukum = result.tarikhMula || sabitanDate || result.tarikhMasuk;
