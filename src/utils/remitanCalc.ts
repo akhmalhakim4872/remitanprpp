@@ -551,7 +551,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
         state.additionalWarrants.length > 0 || !isZeroDuration(mainFine)
           ? '(Jumlah penjara + denda gagal bayar + waran tambahan)'
           : undefined,
-      underlineValue: true,
     },
     {
       symbol: '=',
@@ -565,7 +564,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
       bln: '00',
       thn: '00',
       label: 'Tolak 1 Hari',
-      underlineValue: true,
     },
     {
       symbol: '=',
@@ -581,7 +579,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
       sublabel: isSection44Excluded
         ? '(Tiada remitan — Seksyen 44, Akta Penjara 1995: hukuman ≤ 1 bulan)'
         : '(1/3 — Seksyen 44, Akta Penjara 1995)',
-      underlineValue: true,
     },
     {
       symbol: '=',
@@ -594,7 +591,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
       bln: '00',
       thn: '00',
       label: epdPlusOne ? 'Ditambah 1 Hari' : 'Ditambah 1 Hari (Tiada Remitan — 0 Hari)',
-      underlineValue: true,
     },
     {
       symbol: '=',
@@ -610,7 +606,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
       label: state.pelucutanKes.trim()
         ? `Pelucutan Remitan & No. Kes (${state.pelucutanKes.trim()})`
         : 'Pelucutan Remitan & No. Kes',
-      underlineValue: true,
     },
     {
       symbol: '=',
@@ -640,7 +635,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
       sublabel: parolEligible
         ? '(Seksyen 46E & 46F, Akta Penjara 1995)'
         : '(Tidak Layak < 1 Tahun / < 365 hari)',
-      underlineValue: true,
     },
     {
       symbol: '=',
@@ -669,7 +663,6 @@ export function calculateRemitan(state: FormState): CalculationResult {
       bln: !isZeroDuration(totalDuration) ? cPbslDur.bln : '--',
       thn: !isZeroDuration(totalDuration) ? cPbslDur.thn : '--',
       label: '⅓ Daripada hukuman',
-      underlineValue: true,
     },
     {
       symbol: '=',

@@ -1006,9 +1006,9 @@
       document.getElementById(tbodyId).innerHTML = rows.map((r) => `
         <tr style="background:${r.dangerHl ? '#fef2f2' : r.hl ? '#f2f2f2' : '#fff'};color:${r.dangerHl ? '#b91c1c' : '#000'};">
           <td style="text-align:center;font-weight:700;">${esc(r.sym) || '&nbsp;'}</td>
-          <td style="text-align:center;${r.bold?'font-weight:700;':''}${r.ul?'text-decoration:underline;':''}" class="tabular-nums">${esc(r.h)}</td>
-          <td style="text-align:center;${r.bold?'font-weight:700;':''}${r.ul?'text-decoration:underline;':''}" class="tabular-nums">${esc(r.b)}</td>
-          <td style="text-align:center;${r.bold?'font-weight:700;':''}${r.ul?'text-decoration:underline;':''}" class="tabular-nums">${esc(r.t)}</td>
+          <td style="text-align:center;${r.bold?'font-weight:700;':''}" class="tabular-nums">${esc(r.h)}</td>
+          <td style="text-align:center;${r.bold?'font-weight:700;':''}" class="tabular-nums">${esc(r.b)}</td>
+          <td style="text-align:center;${r.bold?'font-weight:700;':''}" class="tabular-nums">${esc(r.t)}</td>
           <td>
             <span style="${r.bold?'font-weight:700;':''}">${esc(r.label)}</span>
             ${r.sub ? `<span style="display:block;font-size:7.8pt;margin-top:1px;">${esc(r.sub)}</span>` : ''}
@@ -1178,29 +1178,29 @@
 
       renderSlipRows('p2SlipBody', [
         { sym: '', ...cs, label: 'Tarikh Mula Jalani Hukuman' },
-        { sym: '+', ...ct, label: 'Hukuman', ul: true },
+        { sym: '+', ...ct, label: 'Hukuman' },
         { sym: '=', ...ca, label: 'Jumlah Tarikh Selepas Tambah Hukuman', bold: true },
-        { sym: '-', h: '01', b: '00', t: '00', label: 'Tolak 1 Hari', ul: true },
+        { sym: '-', h: '01', b: '00', t: '00', label: 'Tolak 1 Hari' },
         { sym: '=', ...cl, label: 'Tarikh Bebas Sehabis Lewat (LPD)', bold: true, hl: true },
-        { sym: '-', ...cr, label: 'Remitan', sub: sec44Excluded ? '(Tiada remitan — Seksyen 44, Akta Penjara 1995: hukuman ≤ 1 bulan)' : '(1/3 — Seksyen 44, Akta Penjara 1995)', ul: true },
+        { sym: '-', ...cr, label: 'Remitan', sub: sec44Excluded ? '(Tiada remitan — Seksyen 44, Akta Penjara 1995: hukuman ≤ 1 bulan)' : '(1/3 — Seksyen 44, Akta Penjara 1995)' },
         { sym: '=', ...car, label: 'Tarikh Selepas Tolak Remitan' },
-        { sym: '+', h: plusOne ? '01' : '00', b: '00', t: '00', label: plusOne ? 'Ditambah 1 Hari' : 'Ditambah 1 Hari (Tiada Remitan — 0 Hari)', ul: true },
+        { sym: '+', h: plusOne ? '01' : '00', b: '00', t: '00', label: plusOne ? 'Ditambah 1 Hari' : 'Ditambah 1 Hari (Tiada Remitan — 0 Hari)' },
         { sym: '=', ...ce, label: 'Tarikh Bebas Sehabis Awal (EPD)', bold: true, hl: true, dangerHl: !hasForf && status === 'BEBAS' },
-        { sym: '+', ...cf, label: forfKes ? `Pelucutan Remitan & No. Kes (${forfKes})` : 'Pelucutan Remitan & No. Kes', ul: true },
+        { sym: '+', ...cf, label: forfKes ? `Pelucutan Remitan & No. Kes (${forfKes})` : 'Pelucutan Remitan & No. Kes' },
         { sym: '=', ...ceb, label: 'Tarikh Bebas Sehabis Awal (EPD) Baru', bold: true, hl: hasForf, dangerHl: hasForf && status === 'BEBAS' },
       ]);
 
       const cp = fmtDurCells(parolDur), cpd = fmtCells(parolDate);
       renderSlipRows('p2ParolBody', [
         { sym: '', ...cs, label: 'Tarikh Mula Menjalani Hukuman' },
-        { sym: '+', h: parolOk ? cp.h : '--', b: parolOk ? cp.b : '--', t: parolOk ? cp.t : '--', label: '½ Daripada hukuman', sub: parolOk ? '(Seksyen 46E & 46F, Akta Penjara 1995)' : '(Tidak Layak < 1 Tahun)', ul: true },
+        { sym: '+', h: parolOk ? cp.h : '--', b: parolOk ? cp.b : '--', t: parolOk ? cp.t : '--', label: '½ Daripada hukuman', sub: parolOk ? '(Seksyen 46E & 46F, Akta Penjara 1995)' : '(Tidak Layak < 1 Tahun)' },
         { sym: '=', h: parolOk ? cpd.h : '--', b: parolOk ? cpd.b : '--', t: parolOk ? cpd.t : '----', label: parolOk ? 'Tarikh Layak Parol' : 'Tarikh Layak Parol (Tidak Layak < 1 Tahun)', bold: true },
       ]);
 
       const cb = fmtDurCells(pbslDur), cbd = fmtCells(pbslDate);
       renderSlipRows('p2PbslBody', [
         { sym: '', ...cs, label: 'Tarikh Mula Menjalani Hukuman' },
-        { sym: '+', h: !isZero(totalDur) ? cb.h : '--', b: !isZero(totalDur) ? cb.b : '--', t: !isZero(totalDur) ? cb.t : '--', label: '⅓ Daripada hukuman', ul: true },
+        { sym: '+', h: !isZero(totalDur) ? cb.h : '--', b: !isZero(totalDur) ? cb.b : '--', t: !isZero(totalDur) ? cb.t : '--', label: '⅓ Daripada hukuman' },
         { sym: '=', h: !isZero(totalDur) ? cbd.h : '--', b: !isZero(totalDur) ? cbd.b : '--', t: !isZero(totalDur) ? cbd.t : '----', label: 'Tarikh Layak PBSL', bold: true },
       ]);
       window.__lastPdfData = {

@@ -162,21 +162,21 @@ function UniformSlipTable({
             <td
               className={`border border-black ${cellPad} text-center tabular-nums ${
                 row.bold ? 'font-bold' : ''
-              } ${row.underlineValue ? 'underline decoration-black underline-offset-2' : ''}`}
+              }`}
             >
               {row.hari}
             </td>
             <td
               className={`border border-black ${cellPad} text-center tabular-nums ${
                 row.bold ? 'font-bold' : ''
-              } ${row.underlineValue ? 'underline decoration-black underline-offset-2' : ''}`}
+              }`}
             >
               {row.bln}
             </td>
             <td
               className={`border border-black ${cellPad} text-center tabular-nums ${
                 row.bold ? 'font-bold' : ''
-              } ${row.underlineValue ? 'underline decoration-black underline-offset-2' : ''}`}
+              }`}
             >
               {row.thn}
             </td>
